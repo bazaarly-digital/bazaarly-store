@@ -564,6 +564,12 @@ Click **Save All Changes**.
 
 ## Step 8 — Brand & Store Settings
 
+In Admin Config → **Brand & Design** tab → **Shop Type & Wording** (do this first):
+- Pick the shop type: **Textile** or **Jewellery**. It fills in all the store's wording —
+  homepage text, search hints, FAQs, Google titles and keywords, and emails.
+- Any line can be changed in the same card; leave a field empty to keep the default
+  shown in grey.
+
 In Admin Config → **Brand & Design** tab:
 - Upload your logo
 - Set brand colours (primary crimson, accent gold)

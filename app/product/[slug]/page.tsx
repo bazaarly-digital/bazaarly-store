@@ -12,6 +12,7 @@ import { getSiteConfig, getCategories, getProductBySlug, getProductReviews, getR
 export const revalidate = 60
 
 import { SITE_URL } from '@/lib/site'
+import { getShopText } from '@/lib/shop-text'
 const BRAND_NAME = process.env.NEXT_PUBLIC_BRAND_NAME || 'Our Store'
 
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
@@ -23,6 +24,7 @@ export async function generateMetadata({ params }: { params: { slug: string } })
     if (!product) return { title: 'Product Not Found' }
 
     const brandName = config.brand_name || BRAND_NAME
+    const t = getShopText(config)
     const price = product.salePrice || product.originalPrice
     const primaryImage = product.images?.find((i: any) => i.isPrimary) || product.images?.[0]
     const imageUrl = primaryImage?.url || ''
@@ -40,12 +42,12 @@ export async function generateMetadata({ params }: { params: { slug: string } })
 
     const keywords = [
       product.name,
-      product.fabric && `${product.fabric} saree`,
-      product.weaveType && `${product.weaveType} saree`,
-      product.originRegion && `${product.originRegion} saree`,
-      ...(product.occasion || []).map((o: string) => `${o.toLowerCase()} saree`),
-      'buy saree online',
-      'Indian saree',
+      product.fabric && `${product.fabric} ${t.itemSingular}`,
+      product.weaveType && `${product.weaveType} ${t.itemSingular}`,
+      product.originRegion && `${product.originRegion} ${t.itemSingular}`,
+      ...(product.occasion || []).map((o: string) => `${o.toLowerCase()} ${t.collection}`),
+      `buy ${t.collection} online`,
+      ...t.seoKeywords.slice(0, 2),
       brandName,
     ].filter(Boolean) as string[]
 
@@ -76,7 +78,7 @@ export async function generateMetadata({ params }: { params: { slug: string } })
       },
     }
   } catch {
-    return { title: `${process.env.NEXT_PUBLIC_BRAND_NAME || 'Our Store'} — Premium Silk Sarees` }
+    return { title: process.env.NEXT_PUBLIC_BRAND_NAME || 'Our Store' }
   }
 }
 

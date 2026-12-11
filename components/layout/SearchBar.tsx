@@ -5,6 +5,7 @@ import { Search, X, TrendingUp, Clock, ArrowRight } from 'lucide-react'
 import Image from 'next/image'
 import { createClient } from '@/lib/supabase/client'
 import { formatPrice } from '@/lib/utils'
+import { useShopText } from '@/components/ShopTextProvider'
 
 interface SearchResult {
   id: string
@@ -17,7 +18,6 @@ interface SearchResult {
   category: string
 }
 
-const POPULAR_SEARCHES = ['Kanjivaram Silk', 'Banarasi Saree', 'Wedding Silk', 'Cotton Saree', 'Georgette']
 const RECENT_KEY = 'skss_recent_searches'
 
 function getRecent(): string[] {
@@ -31,6 +31,7 @@ function saveRecent(q: string) {
 }
 
 export default function SearchBar({ onClose }: { onClose: () => void }) {
+  const shopText = useShopText()
   const router = useRouter()
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<SearchResult[]>([])
@@ -115,7 +116,7 @@ export default function SearchBar({ onClose }: { onClose: () => void }) {
           value={query}
           onChange={e => { setQuery(e.target.value); setActiveIdx(-1) }}
           onKeyDown={handleKey}
-          placeholder="Search sarees by name, fabric, occasion..."
+          placeholder={shopText.searchHint}
           className="input-base pl-10 pr-10 w-full"
           style={{ height: 44, fontSize: 15 }}
           autoComplete="off"
@@ -158,7 +159,7 @@ export default function SearchBar({ onClose }: { onClose: () => void }) {
             <div>
               <p className="text-xs font-semibold tracking-widest uppercase mb-3" style={{ color: 'var(--text-secondary)' }}>Popular Searches</p>
               <div className="flex flex-wrap gap-2">
-                {POPULAR_SEARCHES.map(s => (
+                {shopText.popularSearches.map(s => (
                   <button type="button" key={s} onClick={() => { setQuery(s); search(s) }}
                     className="flex items-center gap-1.5 px-3 py-1.5 text-xs border rounded-full transition-all"
                     style={{ borderColor: 'var(--border)', color: 'var(--text-secondary)' }}
@@ -238,7 +239,7 @@ export default function SearchBar({ onClose }: { onClose: () => void }) {
             <p className="text-sm font-light mb-1" style={{ fontFamily: 'var(--font-heading)', color: 'var(--text-primary)' }}>No results for &ldquo;{query}&rdquo;</p>
             <p className="text-xs mb-4" style={{ color: 'var(--text-secondary)' }}>Try different keywords or browse our collections.</p>
             <div className="flex flex-wrap justify-center gap-2">
-              {POPULAR_SEARCHES.slice(0, 3).map(s => (
+              {shopText.popularSearches.slice(0, 3).map(s => (
                 <button type="button" key={s} onClick={() => { setQuery(s); search(s) }}
                   className="px-3 py-1.5 text-xs border rounded-full"
                   style={{ borderColor: 'var(--border)', color: 'var(--text-secondary)' }}>

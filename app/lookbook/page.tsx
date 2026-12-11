@@ -1,13 +1,17 @@
 import { createClient } from '@/lib/supabase/server'
 import { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { getCfg } from '@/lib/get-config'
+import { getCfg, getCfgMap } from '@/lib/get-config'
+import { getShopText } from '@/lib/shop-text'
 import { OPTIONAL_PAGES } from '@/lib/site'
 import LookbookClient from './LookbookClient'
 
-export const metadata: Metadata = {
-  title: 'Lookbook — Styled Sarees in Real Life',
-  description: 'Browse our lookbook — styled sarees worn for weddings, festive occasions and everyday elegance.',
+export async function generateMetadata(): Promise<Metadata> {
+  const t = getShopText(await getCfgMap())
+  return {
+    title: `Lookbook — Styled ${t.Collection} in Real Life`,
+    description: `Browse our lookbook — ${t.collection} styled for weddings, festive occasions and everyday elegance.`,
+  }
 }
 
 export const revalidate = 60 // short, so switching the page on/off in admin shows quickly

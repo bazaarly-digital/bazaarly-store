@@ -3,6 +3,7 @@ import { useState, useRef, useCallback } from 'react'
 import Image from 'next/image'
 import { X } from 'lucide-react'
 import Breadcrumb from '@/components/layout/Breadcrumb'
+import { useShopText } from '@/components/ShopTextProvider'
 
 interface Photo { id: string; title: string; description: string; image_url: string }
 
@@ -66,6 +67,7 @@ function TiltCard({ photo, onClick }: { photo: Photo; onClick: () => void }) {
 }
 
 export default function LookbookClient({ photos }: { photos: Photo[] }) {
+  const shopText = useShopText()
   const [lightbox, setLightbox] = useState<Photo | null>(null)
 
   return (
@@ -78,7 +80,7 @@ export default function LookbookClient({ photos }: { photos: Photo[] }) {
           The <em>Lookbook</em>
         </h1>
         <p className="text-sm max-w-lg mx-auto" style={{ color: 'var(--text-secondary)', lineHeight: 1.8 }}>
-          Sarees styled for real occasions — weddings, festivals, celebrations, and everyday moments of grace.
+          {shopText.lookbookIntro}
         </p>
       </div>
 

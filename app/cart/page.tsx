@@ -8,8 +8,10 @@ import { useCartStore } from '@/lib/store/cart'
 import { createClient } from '@/lib/supabase/client'
 import { formatPrice } from '@/lib/utils'
 import toast from 'react-hot-toast'
+import { useShopText } from '@/components/ShopTextProvider'
 
 export default function CartPage() {
+  const shopText = useShopText()
   const { items, removeItem, updateQty, setCoupon: setStoreCoupon, appliedCoupon: storedCoupon } = useCartStore()
   const [coupon, setCoupon] = useState('')
   const [appliedCoupon, setAppliedCoupon] = useState<null | { code: string; discount: number; type: string }>(storedCoupon)
@@ -111,7 +113,7 @@ export default function CartPage() {
       </div>
       <h2 className="text-3xl font-light mb-3" style={{ fontFamily: 'var(--font-heading)' }}>Your cart is empty</h2>
       <p className="text-sm mb-2" style={{ color: 'var(--text-secondary)' }}>Looks like you haven't added anything yet.</p>
-      <p className="text-xs mb-8" style={{ color: 'var(--text-secondary)', opacity: 0.7 }}>Discover our handpicked collection of pure silk sarees.</p>
+      <p className="text-xs mb-8" style={{ color: 'var(--text-secondary)', opacity: 0.7 }}>{shopText.cartEmptyLine}</p>
       <div className="flex flex-col sm:flex-row gap-3">
         <Link href="/shop" className="btn-primary">Browse Collection <ArrowRight size={14} /></Link>
         <Link href="/shop?filter=new" className="btn-outline">New Arrivals</Link>

@@ -12,6 +12,7 @@ import BackToTop from '@/components/layout/BackToTop'
 export const revalidate = 60
 
 import { SITE_URL } from '@/lib/site'
+import { getShopText } from '@/lib/shop-text'
 
 export async function generateMetadata({ searchParams }: { searchParams: any }): Promise<Metadata> {
   const config = await getSiteConfig().catch(() => ({} as any))
@@ -20,35 +21,34 @@ export async function generateMetadata({ searchParams }: { searchParams: any }):
   const filter = searchParams?.filter
   const q = searchParams?.q
 
-  let title = 'Shop All Sarees'
-  let desc = `Browse our complete collection of pure silk sarees, handloom weaves and traditional designs at ${brandName}. Free shipping above ₹1,999.`
+  const t = getShopText(config)
+  const freeShip = config.free_shipping_above ? ` Free shipping above ₹${Number(config.free_shipping_above).toLocaleString('en-IN')}.` : ''
+
+  let title = `Shop All ${t.Collection}`
+  let desc = `Browse our complete collection at ${brandName}. ${t.seoSummary}${freeShip}`
 
   if (category) {
     const catName = category.split('-').map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
     title = `${catName} — Buy Online`
-    desc = `Shop authentic ${catName} at ${brandName}. Handpicked collection with free shipping above ₹1,999. Easy returns.`
+    desc = `Shop authentic ${catName} at ${brandName}. Handpicked collection.${freeShip} Easy returns.`
   } else if (filter === 'new') {
-    title = 'New Arrivals — Latest Silk Sarees'
-    desc = `Discover our latest silk saree collection at ${brandName}. Fresh arrivals updated regularly. Shop Kanjivaram, Banarasi and more.`
+    title = `New Arrivals — Latest ${t.Collection}`
+    desc = `Discover our latest ${t.collection} at ${brandName}. Fresh arrivals updated regularly.`
   } else if (filter === 'bestsellers') {
-    title = 'Bestselling Sarees — Most Loved'
-    desc = `Shop our most loved sarees at ${brandName}. Top-rated by thousands of customers. Authentic silk guaranteed.`
+    title = `Bestselling ${t.Collection} — Most Loved`
+    desc = `Shop our most loved ${t.collection} at ${brandName}. Top-rated by our customers.`
   } else if (filter === 'featured') {
-    title = 'Featured Collection — Curated Sarees'
-    desc = `Explore our curated featured saree collection at ${brandName}. Handpicked finest silk sarees for every occasion.`
+    title = `Featured Collection — Curated ${t.Collection}`
+    desc = `Explore our curated featured collection at ${brandName}. Handpicked ${t.collection} for every occasion.`
   } else if (q) {
     title = `"${q}" — Search Results`
-    desc = `Search results for "${q}" at ${brandName}. Find your perfect saree from our authentic collection.`
+    desc = `Search results for "${q}" at ${brandName}. Find your perfect ${t.itemSingular} from our collection.`
   }
 
   return {
     title,
     description: desc,
-    keywords: [
-      'sarees online India', 'buy silk sarees', 'kanjivaram saree online',
-      'banarasi silk saree', 'bridal sarees', 'handloom sarees',
-      brandName, category || 'saree collection',
-    ],
+    keywords: [...t.seoKeywords.slice(0, 6), brandName, category || `${t.collection} collection`],
     alternates: { canonical: `${SITE_URL}/shop${category ? `?category=${category}` : ''}` },
     openGraph: {
       title: `${title} | ${brandName}`,
@@ -121,7 +121,7 @@ export default async function ShopPage({ searchParams }: { searchParams: any }) 
   const itemListSchema = {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
-    name: 'Saree Collection',
+    name: `${getShopText(config).Collection} Collection`,
     url: `${SITE_URL}/shop`,
     numberOfItems: totalProducts,
     itemListElement: products.slice(0, 10).map((p, i) => ({

@@ -3,8 +3,10 @@ import { useState } from 'react'
 import { Phone, Mail, MapPin, Clock, MessageCircle, Send, CheckCircle } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import toast from 'react-hot-toast'
+import { useShopText } from '@/components/ShopTextProvider'
 
 export default function ContactClient({ cfg }: { cfg: Record<string, string> }) {
+  const shopText = useShopText()
   const phone = cfg.whatsapp_number && cfg.whatsapp_number !== '+919999999999' ? cfg.whatsapp_number : ''
   const email = cfg.support_email && cfg.support_email !== 'support@skss.in' ? cfg.support_email : ''
   const address = cfg.business_address || ''
@@ -59,7 +61,7 @@ export default function ContactClient({ cfg }: { cfg: Record<string, string> }) 
           <h1 className="text-4xl font-light mb-4" style={{ fontFamily: 'var(--font-heading)' }}>Contact Us</h1>
           <div className="w-16 h-px mx-auto" style={{ background: 'linear-gradient(to right, transparent, var(--gold), transparent)' }} />
           <p className="text-sm mt-6 max-w-md mx-auto" style={{ color: 'var(--text-secondary)' }}>
-            We'd love to hear from you. Reach out for any queries about our sarees, orders, or anything else.
+            We'd love to hear from you. Reach out for any queries about our {shopText.collection}, orders, or anything else.
           </p>
         </div>
 

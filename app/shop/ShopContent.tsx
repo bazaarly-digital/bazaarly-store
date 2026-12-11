@@ -7,6 +7,7 @@ import ProductCard from '@/components/product/ProductCard'
 import Breadcrumb from '@/components/layout/Breadcrumb'
 import { getEffectivePrice } from '@/lib/utils'
 import type { Product, Category, SiteConfig } from '@/types'
+import { useShopText } from '@/components/ShopTextProvider'
 
 const DEFAULT_FABRICS = ['Silk','Cotton','Georgette','Chiffon','Linen','Organza','Net','Crepe','Tussar','Chanderi']
 const OCCASIONS = ['Wedding','Festive','Casual','Office','Party','Religious','Daily Wear']
@@ -155,6 +156,7 @@ export default function ShopContent({ products, categories, config, userId: serv
   initialCategory?: string; initialSearch?: string; isLoading?: boolean; fabrics?: string[]
   totalProducts?: number; currentPage?: number; pageSize?: number; initialFilters?: InitialFilters
 }) {
+  const shopText = useShopText()
   const router = useRouter()
   const pathname = usePathname()
   const [isPending, startTransition] = useTransition()
@@ -269,7 +271,7 @@ export default function ShopContent({ products, categories, config, userId: serv
     }
 
     // Detect "new" / "latest"
-    if (t.includes('new arrival') || t.includes('latest') || t.includes('new saree')) {
+    if (t.includes('new arrival') || t.includes('latest') || t.includes(`new ${shopText.itemSingular}`)) {
       setOnlyNew(true); matched = true
     }
 
@@ -283,7 +285,7 @@ export default function ShopContent({ products, categories, config, userId: serv
       newSearch = transcript.trim()
       setSearchInput(newSearch)
       setSearch(newSearch)
-      setVoiceError(`I heard "${transcript}". Try: "show me Kanjivaram under ₹5000"`)
+      setVoiceError(`I heard "${transcript}". Try: "show me ${shopText.popularSearches[0] || 'new arrivals'} under ₹5000"`)
       return
     }
 
@@ -389,7 +391,7 @@ export default function ShopContent({ products, categories, config, userId: serv
           <Search size={14} style={{ color: 'var(--text-secondary)' }} />
           <input type="text" aria-label="Search products" value={searchInput} onChange={e => setSearchInput(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && handleSearchSubmit()}
-            placeholder={voiceActive ? 'Listening...' : 'Search sarees...'}
+            placeholder={voiceActive ? 'Listening...' : `Search ${shopText.collection}...`}
             className="text-sm outline-none bg-transparent flex-1"
             style={{ color: 'var(--text-primary)' }} />
           {searchInput && <button type="button" onClick={() => { setSearchInput(''); setSearch(''); setPage(1) }}><X size={14} /></button>}
@@ -411,7 +413,7 @@ export default function ShopContent({ products, categories, config, userId: serv
             <Search size={14} style={{ color: 'var(--text-secondary)' }} />
             <input type="text" aria-label="Search products" value={searchInput} onChange={e => setSearchInput(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && handleSearchSubmit()}
-              placeholder={voiceActive ? 'Listening...' : 'Search sarees...'}
+              placeholder={voiceActive ? 'Listening...' : `Search ${shopText.collection}...`}
               className="text-xs outline-none bg-transparent"
               style={{ width: 140, color: 'var(--text-primary)' }} />
             {searchInput && <button type="button" onClick={() => { setSearchInput(''); setSearch(''); setPage(1) }}><X size={12} /></button>}
@@ -513,7 +515,7 @@ export default function ShopContent({ products, categories, config, userId: serv
             <div className="py-16 text-center">
               <div style={{ fontSize: 56, marginBottom: 16 }}>🛍️</div>
               <h3 className="text-xl font-light mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
-                No sarees found
+                No {shopText.collection} found
               </h3>
               <p className="text-sm mb-6" style={{ color: 'var(--text-secondary)' }}>
                 {activeCount > 0

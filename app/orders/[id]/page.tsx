@@ -6,8 +6,10 @@ import { createClient } from '@/lib/supabase/client'
 import { Package, MapPin, CreditCard, ArrowLeft, RotateCcw } from 'lucide-react'
 import Link from 'next/link'
 import Breadcrumb from '@/components/layout/Breadcrumb'
+import { useShopText } from '@/components/ShopTextProvider'
 
 export default function OrderDetailPage() {
+  const shopText = useShopText()
   const { id } = useParams()
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -215,7 +217,7 @@ export default function OrderDetailPage() {
           confirmed:        { bg: 'linear-gradient(135deg, #F0FDF4, #DCFCE7)', border: '#BBF7D0', icon: '✅', title: 'Order Confirmed!',       subtitle: 'Thank you for your order!',                color: '#15803D' },
           processing:       { bg: 'linear-gradient(135deg, #EFF6FF, #DBEAFE)', border: '#BFDBFE', icon: '⚙️', title: 'Order Processing',        subtitle: 'We are preparing your order.',             color: '#1D4ED8' },
           shipped:          { bg: 'linear-gradient(135deg, #F5F3FF, #EDE9FE)', border: '#DDD6FE', icon: '🚚', title: 'Order Shipped!',           subtitle: order.courier_name ? `Courier: ${order.courier_name}` : 'Your order is on the way!', color: '#6D28D9' },
-          delivered:        { bg: 'linear-gradient(135deg, #F0FDF4, #DCFCE7)', border: '#BBF7D0', icon: '🎉', title: 'Order Delivered!',         subtitle: 'We hope you love your saree!',             color: '#15803D' },
+          delivered:        { bg: 'linear-gradient(135deg, #F0FDF4, #DCFCE7)', border: '#BBF7D0', icon: '🎉', title: 'Order Delivered!',         subtitle: shopText.loveLine,                           color: '#15803D' },
           cancelled:        { bg: 'linear-gradient(135deg, #FFF1F2, #FFE4E6)', border: '#FECDD3', icon: '❌', title: 'Order Cancelled',          subtitle: 'This order has been cancelled.',           color: '#BE123C' },
           return_requested: { bg: 'linear-gradient(135deg, #FFFBEB, #FEF3C7)', border: '#FDE68A', icon: '↩️', title: 'Return Requested',        subtitle: 'We are reviewing your return request.',   color: '#92400E' },
           return_approved:  { bg: 'linear-gradient(135deg, #F0FDF4, #DCFCE7)', border: '#BBF7D0', icon: '✅', title: 'Return Approved',          subtitle: 'Your return has been approved! See instructions below.',        color: '#15803D' },
@@ -594,9 +596,9 @@ export default function OrderDetailPage() {
         <button type="button"
           onClick={() => {
             const url = window.location.origin + '/shop'
-            const msg = `Check out this beautiful silk saree collection!`
+            const msg = `Check out this beautiful ${shopText.collection} collection at ${returnConfig.brandName}!`
             if (navigator.share) {
-              navigator.share({ title: 'Silk Sarees', text: msg, url }).catch(() => {})
+              navigator.share({ title: returnConfig.brandName || shopText.Collection, text: msg, url }).catch(() => {})
             } else {
               window.open(`https://wa.me/?text=${encodeURIComponent(msg + ' ' + url)}`, '_blank', 'noopener')
             }

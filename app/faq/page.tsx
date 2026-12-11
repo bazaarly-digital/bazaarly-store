@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import FaqClient from './FaqClient'
 
 import { SITE_URL } from '@/lib/site'
+import { loadShopText } from '@/lib/shop-text-server'
 import { DEFAULT_BRAND_NAME } from '@/lib/site'
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -12,14 +13,15 @@ export async function generateMetadata(): Promise<Metadata> {
   const cfg: Record<string, string> = {}
   data?.forEach((r: any) => { cfg[r.key] = r.value })
   const brandName = cfg.brand_name || DEFAULT_BRAND_NAME
+  const t = await loadShopText()
 
   return {
     title: 'Frequently Asked Questions',
-    description: `Find answers to common questions about our sarees, shipping, returns, payments and more.`,
+    description: `Find answers to common questions about our ${t.collection}, shipping, returns, payments and more.`,
     alternates: { canonical: `${SITE_URL}/faq` },
     openGraph: {
       title: `Frequently Asked Questions | ${brandName}`,
-      description: `Find answers to common questions about our sarees, shipping, returns, payments and more.`,
+      description: `Find answers to common questions about our ${t.collection}, shipping, returns, payments and more.`,
       type: 'website',
       url: `${SITE_URL}/faq`,
     },

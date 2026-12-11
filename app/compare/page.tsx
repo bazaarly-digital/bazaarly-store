@@ -8,6 +8,7 @@ import { formatPrice, getEffectivePrice } from '@/lib/utils'
 import { useCartStore } from '@/lib/store/cart'
 import Breadcrumb from '@/components/layout/Breadcrumb'
 import toast from 'react-hot-toast'
+import { useShopText } from '@/components/ShopTextProvider'
 
 const ROWS = [
   { label: 'Price',     key: 'price'   },
@@ -21,6 +22,7 @@ const ROWS = [
 ]
 
 export default function ComparePage() {
+  const shopText = useShopText()
   const { items, remove, clear } = useCompareStore()
   const { addItem } = useCartStore()
   const router = useRouter()
@@ -29,7 +31,7 @@ export default function ComparePage() {
     <div className="page-container py-20 text-center">
       <p className="text-4xl mb-4">🔍</p>
       <h1 className="text-xl font-semibold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>No products to compare</h1>
-      <p className="text-sm mb-6" style={{ color: 'var(--text-secondary)' }}>Browse our collection and tick the compare icon on up to 3 sarees.</p>
+      <p className="text-sm mb-6" style={{ color: 'var(--text-secondary)' }}>Browse our collection and tick the compare icon on up to 3 {shopText.itemPlural}.</p>
       <Link href="/shop" className="btn-primary inline-flex">Browse Collection</Link>
     </div>
   )
@@ -69,7 +71,7 @@ export default function ComparePage() {
 
       <div className="flex items-center justify-between mt-6 mb-8">
         <h1 className="text-2xl font-light" style={{ fontFamily: 'var(--font-heading)' }}>
-          Compare <em>Sarees</em>
+          Compare <em>{shopText.Collection}</em>
         </h1>
         <button type="button" onClick={clear} className="text-xs font-medium transition-colors"
           style={{ color: 'var(--crimson)' }}>

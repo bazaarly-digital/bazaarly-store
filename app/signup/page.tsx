@@ -6,8 +6,10 @@ import { useSearchParams } from 'next/navigation'
 import { Eye, EyeOff, ArrowRight } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import toast from 'react-hot-toast'
+import { useShopText } from '@/components/ShopTextProvider'
 
 function SignupForm() {
+  const shopText = useShopText()
   const searchParams = useSearchParams()
   // FIX: same bug as login — useSearchParams() reads correctly, window.location.search does not
   const redirect = searchParams.get('redirect') || '/'
@@ -162,7 +164,7 @@ function SignupForm() {
           </div>
 
           <h2 style={{ fontSize: 30, fontWeight: 300, color: 'white', marginBottom: 8, fontFamily: 'Cormorant Garamond, serif' }}>Create account</h2>
-          <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.4)', marginBottom: 28 }}>Join thousands of saree lovers</p>
+          <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.4)', marginBottom: 28 }}>{shopText.communityLine}</p>
 
           <button type="button" onClick={handleGoogle} disabled={googleLoading}
             style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, padding: '13px 16px', marginBottom: 20, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 8, color: 'white', fontSize: 14, cursor: 'pointer', fontFamily: 'DM Sans, sans-serif' }}>

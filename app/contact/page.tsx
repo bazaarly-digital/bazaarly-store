@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import ContactClient from './ContactClient'
 
 import { SITE_URL } from '@/lib/site'
+import { loadShopText } from '@/lib/shop-text-server'
 import { DEFAULT_BRAND_NAME } from '@/lib/site'
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -12,14 +13,15 @@ export async function generateMetadata(): Promise<Metadata> {
   const cfg: Record<string, string> = {}
   data?.forEach((r: any) => { cfg[r.key] = r.value })
   const brandName = cfg.brand_name || DEFAULT_BRAND_NAME
+  const t = await loadShopText()
 
   return {
     title: 'Contact Us',
-    description: `Get in touch with us for any queries about our sarees, orders or returns. We are here to help.`,
+    description: `Get in touch with us for any queries about our ${t.collection}, orders or returns. We are here to help.`,
     alternates: { canonical: `${SITE_URL}/contact` },
     openGraph: {
       title: `Contact Us | ${brandName}`,
-      description: `Get in touch with us for any queries about our sarees, orders or returns. We are here to help.`,
+      description: `Get in touch with us for any queries about our ${t.collection}, orders or returns. We are here to help.`,
       type: 'website',
       url: `${SITE_URL}/contact`,
     },
@@ -27,6 +29,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ContactPage() {
+  const shopText = await loadShopText()
   const supabase = createClient()
   const { data } = await supabase.from('site_config').select('key, value')
     .in('key', ['brand_name', 'whatsapp_number', 'support_email', 'business_address', 'contact_hours', 'contact_map_url'])
@@ -35,9 +38,9 @@ export default async function ContactPage() {
   // Local Business Schema
   const localBusinessSchema = {
     '@context': 'https://schema.org',
-    '@type': 'ClothingStore',
+    '@type': shopText.schemaType,
     name: cfg.brand_name || DEFAULT_BRAND_NAME,
-    description: 'Premium silk sarees — Kanjivaram, Banarasi, Chanderi and more',
+    description: shopText.seoSummary,
     url: SITE_URL,
     telephone: cfg.whatsapp_number || '',
     email: cfg.support_email || '',

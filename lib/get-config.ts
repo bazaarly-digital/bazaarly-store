@@ -31,3 +31,8 @@ export async function getCfg(
   const map = await getConfigMap()
   return map[setupKey] || envFallback || ''
 }
+
+/** All settings at once (cached for a minute), e.g. for getShopText() in API routes */
+export async function getCfgMap(): Promise<Record<string, string>> {
+  return getConfigMap()
+}

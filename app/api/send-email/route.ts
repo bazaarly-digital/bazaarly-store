@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { Resend } from 'resend'
-import { getCfg } from '@/lib/get-config'
+import { getCfg, getCfgMap } from '@/lib/get-config'
+import { getShopText } from '@/lib/shop-text'
 
 import { SITE_URL } from '@/lib/site'
 const ADMIN_URL = process.env.NEXT_PUBLIC_ADMIN_URL || 'https://skss-admin-u9ms.vercel.app'
@@ -34,7 +35,7 @@ function footer(brandName: string) {
   return `
     <div style="background:#1A1A1A;padding:20px 32px;text-align:center;">
       <p style="color:#C9A84C;margin:0;font-size:11px;letter-spacing:3px;text-transform:uppercase;">${brandName}</p>
-      <p style="color:#666;margin:6px 0 0;font-size:12px;">Pure Silk. Timeless Tradition. Royal Elegance.</p>
+      <p style="color:#666;margin:6px 0 0;font-size:12px;">%%TAGLINE%%</p>
     </div>`
 }
 
@@ -178,7 +179,7 @@ function orderStatusUpdateHtml(order: any, newStatus: string, trackingId: string
     delivered: {
       emoji: '&#9989;',
       heading: 'Order delivered!',
-      body: 'Your order has been delivered. We hope you love your saree! Please leave a review if you have a moment.',
+      body: 'Your order has been delivered. %%LOVE_LINE%% Please leave a review if you have a moment.',
       color: '#15803D',
     },
     cancelled: {
@@ -289,7 +290,7 @@ function restockConfirmationHtml(productName: string, colour: string, brandName:
       </div>
       <p style="font-size:14px;color:#5A4A3A;line-height:1.7;margin:0 0 24px;">As soon as this item is back in stock, you will be the first to know. We will send you an email with a direct link so you can grab it before it sells out again.</p>
       <div style="text-align:center;margin-bottom:20px;">
-        <a href="${siteUrl}/shop" style="display:inline-block;padding:13px 28px;background:linear-gradient(135deg,#8B1A2B,#6B1220);color:white;text-decoration:none;font-size:12px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;border-radius:4px;">Browse Other Sarees</a>
+        <a href="${siteUrl}/shop" style="display:inline-block;padding:13px 28px;background:linear-gradient(135deg,#8B1A2B,#6B1220);color:white;text-decoration:none;font-size:12px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;border-radius:4px;">Browse More %%COLLECTION%%</a>
       </div>
     </div>
     ${footer(brandName)}
@@ -307,7 +308,7 @@ function restockAvailableHtml(productName: string, colour: string, productUrl: s
         <span style="display:inline-block;background:#EAF6ED;color:#15803D;font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;padding:5px 14px;border-radius:99px;">Back in Stock!</span>
       </div>
       <h2 style="font-size:20px;font-weight:400;color:#1A1A1A;margin:0 0 12px;font-family:Georgia,serif;">Great news &#8212; it is available again!</h2>
-      <p style="font-size:14px;color:#5A4A3A;line-height:1.7;margin:0 0 20px;">The saree you were waiting for is back in stock. Grab it before it sells out again!</p>
+      <p style="font-size:14px;color:#5A4A3A;line-height:1.7;margin:0 0 20px;">The %%ITEM%% you were waiting for is back in stock. Grab it before it sells out again!</p>
       <div style="background:#FFF8F0;border-left:3px solid #C9A84C;padding:14px 18px;margin-bottom:24px;">
         <p style="margin:0;font-size:15px;font-weight:500;color:#1A1A1A;">${productName}</p>
         <p style="margin:4px 0 0;font-size:13px;color:#5A4A3A;">Colour: ${colour}</p>
@@ -350,13 +351,22 @@ export async function POST(request: Request) {
     const brandName = await getCfg('brand_name', process.env.NEXT_PUBLIC_BRAND_NAME || 'Our Store')
     const siteUrl   = await getCfg('setup_site_url', process.env.NEXT_PUBLIC_SITE_URL || SITE_URL)
     const brandSubtitle = await getCfg('brand_subtitle', '')
+    const shopText = getShopText(await getCfgMap())
+    const brandTagline = await getCfg('brand_tagline', '')
 
     // Fill in the shop's subtitle under the name in the email header (left out if the shop has none)
     const subtitleHtml = brandSubtitle
       ? `<p style="color:#C9A84C;margin:4px 0 0;font-size:10px;letter-spacing:4px;text-transform:uppercase;">✦ ${escapeHtml(brandSubtitle)} ✦</p>`
       : ''
     const send = (msg: Parameters<typeof resend.emails.send>[0]) =>
-      resend.emails.send({ ...msg, html: typeof (msg as any).html === 'string' ? (msg as any).html.replace('%%BRAND_SUBTITLE%%', subtitleHtml) : (msg as any).html } as any)
+      resend.emails.send({ ...msg, html: typeof (msg as any).html === 'string'
+        ? (msg as any).html
+            .replace('%%BRAND_SUBTITLE%%', subtitleHtml)
+            .replace(/%%LOVE_LINE%%/g, escapeHtml(shopText.loveLine))
+            .replace(/%%ITEM%%/g, escapeHtml(shopText.itemSingular))
+            .replace(/%%TAGLINE%%/g, escapeHtml(brandTagline || shopText.tagline))
+            .replace(/%%COLLECTION%%/g, escapeHtml(shopText.Collection))
+        : (msg as any).html } as any)
 
     // Guard: fail fast with a clear error instead of silently sending to wrong address
     if (!RESEND_KEY) {
@@ -448,7 +458,7 @@ export async function POST(request: Request) {
       await send({
         from: FROM_EMAIL,
         to: customerEmail,
-        subject: `You are on the waitlist for ${productName || 'a saree'} — ${brandName}`,
+        subject: `You are on the waitlist for ${productName || `a ${shopText.itemSingular}`} — ${brandName}`,
         html: restockConfirmationHtml(productName || '', colour || '', brandName, siteUrl),
       })
       return NextResponse.json({ success: true })

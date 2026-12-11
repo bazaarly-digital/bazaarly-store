@@ -7,8 +7,10 @@ import { useWishlistStore } from '@/lib/store/wishlist'
 import ProductCard from '@/components/product/ProductCard'
 import type { Product } from '@/types'
 import { useRouter } from 'next/navigation'
+import { useShopText } from '@/components/ShopTextProvider'
 
 export default function WishlistPage() {
+  const shopText = useShopText()
   const router = useRouter()
   const { ids } = useWishlistStore()
   const [products, setProducts] = useState<Product[]>([])
@@ -60,7 +62,7 @@ export default function WishlistPage() {
             <Heart size={36} style={{ color: 'var(--crimson)' }} />
           </div>
           <h2 className="text-2xl font-light mb-2" style={{ fontFamily: 'var(--font-heading)' }}>Your wishlist is empty</h2>
-          <p className="text-sm mb-6" style={{ color: 'var(--text-secondary)' }}>Save the sarees you love and come back to them anytime.</p>
+          <p className="text-sm mb-6" style={{ color: 'var(--text-secondary)' }}>Save the {shopText.collection} you love and come back to them anytime.</p>
           <Link href="/shop" className="btn-primary inline-flex">Browse Collection</Link>
         </div>
       ) : (

@@ -7,6 +7,8 @@ import { ArrowRight, Shield, Truck, RotateCcw, Award, ChevronRight, ChevronLeft,
 import ProductCard from '@/components/product/ProductCard'
 import RecentlyViewed from '@/components/product/RecentlyViewed'
 import type { SiteConfig, Category, Product, Banner, BannerSlide } from '@/types'
+import { useShopText } from '@/components/ShopTextProvider'
+import { withName } from '@/lib/shop-text'
 
 const fadeUp = { hidden: { opacity: 0, y: 40 }, visible: { opacity: 1, y: 0, transition: { duration: 0.7, ease: 'easeOut' } } }
 const stagger = { hidden: {}, visible: { transition: { staggerChildren: 0.12 } } }
@@ -58,6 +60,7 @@ function HeroSlideshow({ banner, overlayGradient, textCol, tagline }: {
   textCol: { primary: string; secondary: string; accent: string; border: string }
   tagline: string
 }) {
+  const shopText = useShopText()
   // Build slides: new card-based format first, then legacy video_urls, then single image
   const slides: BannerSlide[] = (() => {
     if (banner.slides?.length > 0) {
@@ -182,8 +185,8 @@ function HeroSlideshow({ banner, overlayGradient, textCol, tagline }: {
 
                 {/* Compact heading — smaller than image layout to give video maximum room */}
                 <h1 className="hero-video-heading font-light" style={{ color: 'white', fontFamily: 'var(--font-heading)', marginBottom: 12 }}>
-                  {slide.heading || 'Draped in'}
-                  <em style={{ color: 'var(--gold-light)' }}>{slide.headingItalic ? ` ${slide.headingItalic}` : ' Royal Elegance'}</em>
+                  {slide.heading || shopText.heroHeading}
+                  <em style={{ color: 'var(--gold-light)' }}>{` ${slide.headingItalic || shopText.heroHeadingItalic}`}</em>
                 </h1>
 
                 {/* CTA buttons — horizontal always */}
@@ -216,8 +219,8 @@ function HeroSlideshow({ banner, overlayGradient, textCol, tagline }: {
                   </div>
                 )}
                 <h1 className="hero-heading font-light mb-4" style={{ color: textCol.primary, fontFamily: 'var(--font-heading)' }}>
-                  {slide.heading || 'Draped in'}
-                  <em style={{ color: textCol.accent }}>{slide.headingItalic || ' Royal Elegance'}</em>
+                  {slide.heading || shopText.heroHeading}
+                  <em style={{ color: textCol.accent }}>{slide.headingItalic || ` ${shopText.heroHeadingItalic}`}</em>
                 </h1>
                 {slide.subheading && (
                   <p className="text-sm font-light mb-2 max-w-sm hero-subtext" style={{ color: textCol.secondary, lineHeight: 1.7 }}>{slide.subheading}</p>
@@ -294,6 +297,7 @@ function HeroSlideshow({ banner, overlayGradient, textCol, tagline }: {
 export default function HomepageClient({ config, categories, featured, bestsellers, newArrivals, banners, occasions = [], userId }: {
   config: SiteConfig; categories: Category[]; featured: Product[]; bestsellers: Product[]; newArrivals: Product[]; banners: Banner[]; occasions?: any[]; userId?: string
 }) {
+  const text = useShopText()
   const heroRef = useRef<HTMLDivElement>(null)
   const heroBanner = banners[0]
 
@@ -322,7 +326,7 @@ export default function HomepageClient({ config, categories, featured, bestselle
             banner={heroBanner}
             overlayGradient={overlayGradient}
             textCol={textCol}
-            tagline={config.brand_tagline || ''}
+            tagline={config.brand_tagline || text.tagline}
           />
         ) : (
           <div className="absolute inset-0" style={{ background: 'linear-gradient(135deg, #0D0806 0%, #1A0E0A 30%, #2C1810 60%, #1A0E0A 100%)' }} />
@@ -334,7 +338,7 @@ export default function HomepageClient({ config, categories, featured, bestselle
         <div className="marquee-track">
           {[0, 1].map(copy => (
             <span key={copy} className="marquee-item text-xs tracking-widest uppercase font-medium px-6" style={{ color: 'var(--gold-light)' }}>
-              ✦ Pure Silk Sarees &nbsp;&nbsp;✦ Handloom Weaves &nbsp;&nbsp;✦ Kanjivaram &nbsp;&nbsp;✦ Banarasi &nbsp;&nbsp;✦ Free Shipping Above ₹{Number(config.free_shipping_above || 1999).toLocaleString('en-IN')} &nbsp;&nbsp;✦ Authentic Craftsmanship &nbsp;&nbsp;✦ {config.return_window_days || 7}-Day Easy Returns &nbsp;&nbsp;
+              {text.marquee.map(m => <span key={m}>✦ {m} &nbsp;&nbsp;</span>)}✦ Free Shipping Above ₹{Number(config.free_shipping_above || 1999).toLocaleString('en-IN')} &nbsp;&nbsp;✦ Authentic Craftsmanship &nbsp;&nbsp;✦ {config.return_window_days || 7}-Day Easy Returns &nbsp;&nbsp;
             </span>
           ))}
         </div>
@@ -348,7 +352,7 @@ export default function HomepageClient({ config, categories, featured, bestselle
               { icon: '🤝', text: 'Cash on Delivery available' },
               { icon: '🔒', text: '100% secure payments' },
               { icon: '↩️', text: `${config.return_window_days || 7}-day easy returns` },
-              { icon: '✅', text: 'Pure silk, certified authentic' },
+              { icon: '✅', text: text.authenticLine },
               { icon: '📦', text: `Free shipping above ₹${Number(config.free_shipping_above || 1999).toLocaleString('en-IN')}` },
             ].map((item, i, arr) => (
               <div key={i} className="flex items-center gap-1.5">
@@ -372,7 +376,7 @@ export default function HomepageClient({ config, categories, featured, bestselle
             {[
               { icon: <Truck size={22} />, title: 'Free Shipping', sub: `On orders above ₹${Number(config.free_shipping_above || 1999).toLocaleString('en-IN')}` },
               { icon: <RotateCcw size={22} />, title: `${config.return_window_days || 7}-Day Returns`, sub: 'Hassle-free returns' },
-              { icon: <Shield size={22} />, title: '100% Authentic', sub: 'Pure silk, certified' },
+              { icon: <Shield size={22} />, title: '100% Authentic', sub: text.authenticShort },
               { icon: <Award size={22} />, title: 'Legacy Brand', sub: 'Trusted for generations' },
             ].map((b, i) => (
               <div key={i}
@@ -522,12 +526,12 @@ export default function HomepageClient({ config, categories, featured, bestselle
           </motion.div>
           <motion.h2 variants={fadeUp} className="font-light text-white mb-4"
             style={{ fontFamily: 'var(--font-heading)', fontSize: 'clamp(26px, 5vw, 64px)', lineHeight: 1.2 }}>
-            Every saree tells a story.<br />
+            {text.promiseHeading}<br />
             <em style={{ color: 'var(--gold-light)' }}>Yours starts here.</em>
           </motion.h2>
           <motion.p variants={fadeUp} className="text-sm max-w-lg mx-auto mb-10"
             style={{ color: 'rgba(255,255,255,0.55)', lineHeight: 1.8 }}>
-            Handpicked from the finest looms across India — Kanjivaram, Banarasi, Chanderi and more.
+            {text.promiseText}
           </motion.p>
           <motion.div variants={fadeUp}>
             <Link href="/shop" className="group inline-flex items-center gap-3 px-10 py-4 text-xs font-medium tracking-widest uppercase transition-all"
@@ -607,12 +611,12 @@ export default function HomepageClient({ config, categories, featured, bestselle
             </div>
             <div className="md:w-2/3 text-center md:text-left">
               <p className="text-xs tracking-widest uppercase mb-3" style={{ color: 'var(--gold)' }}>Our Story</p>
-              <h2 className="section-heading mb-4">A Legacy of Silk & Tradition</h2>
+              <h2 className="section-heading mb-4">{text.storyHeading}</h2>
               <p className="text-sm leading-relaxed mb-4" style={{ color: 'var(--text-secondary)', lineHeight: 1.9 }}>
-                {config.brand_name || 'Our brand'} is a celebration of India's finest weaving traditions. We bring you an exquisite collection of pure silk and traditional sarees, each handpicked to ensure unmatched quality and authenticity.
+                {withName(text.storyText1, config.brand_name || 'Our brand')}
               </p>
               <p className="text-sm leading-relaxed mb-8" style={{ color: 'var(--text-secondary)', lineHeight: 1.9 }}>
-                From the golden looms of Kanjivaram to the royal grandeur of Banarasi — every saree in our collection carries the spirit of timeless elegance.
+                {withName(text.storyText2, config.brand_name || 'Our brand')}
               </p>
               <Link href="/about" className="btn-outline">Our Story <ArrowRight size={14} /></Link>
             </div>

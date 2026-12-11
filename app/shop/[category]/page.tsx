@@ -14,6 +14,7 @@ export const dynamic = 'force-dynamic'
 export const revalidate = 0
 
 import { SITE_URL } from '@/lib/site'
+import { loadShopText } from '@/lib/shop-text-server'
 const DEFAULT_FABRICS = ['Silk','Cotton','Georgette','Chiffon','Linen','Organza','Net','Crepe','Tussar','Chanderi']
 
 export async function generateMetadata({ params }: { params: { category: string } }): Promise<Metadata> {
@@ -21,12 +22,13 @@ export async function generateMetadata({ params }: { params: { category: string 
     const supabase = createClient()
     const { data: cat } = await supabase
       .from('categories').select('name, image_url').eq('slug', params.category).single()
-    if (!cat) return { title: 'Shop Sarees' }
+    const t = await loadShopText()
+    if (!cat) return { title: `Shop ${t.Collection}` }
     const { data: cfg } = await supabase
       .from('site_config').select('value').eq('key', 'brand_name').single()
     const brandName = cfg?.value || process.env.NEXT_PUBLIC_BRAND_NAME || 'Our Store'
-    const title = `${cat.name} Sarees — Buy Online`
-    const desc = `Shop authentic ${cat.name} sarees at ${brandName}. Free shipping above ₹2,500. Easy returns.`
+    const title = `${cat.name}${t.categorySuffix} — Buy Online`
+    const desc = `Shop authentic ${cat.name}${t.categorySuffix.toLowerCase()} at ${brandName}. Easy returns.`
     return {
       title,
       description: desc,
@@ -37,7 +39,7 @@ export async function generateMetadata({ params }: { params: { category: string 
         images: [{ url: cat.image_url || '', width: 800, height: 600 }],
       },
     }
-  } catch { return { title: 'Shop Sarees' } }
+  } catch { return { title: 'Shop' } }
 }
 
 function mapProduct(r: any): Product {
@@ -132,7 +134,7 @@ export default async function CategoryPage({ params, searchParams }: { params: {
 
   const itemListSchema = {
     '@context': 'https://schema.org', '@type': 'ItemList',
-    name: `${cat.name} Sarees`, url: `${SITE_URL}/shop/${params.category}`,
+    name: `${cat.name}${(await loadShopText()).categorySuffix}`, url: `${SITE_URL}/shop/${params.category}`,
     numberOfItems: totalProducts,
     itemListElement: products.slice(0, 10).map((p, i) => ({
       '@type': 'ListItem', position: i + 1, url: `${SITE_URL}/product/${p.slug}`, name: p.name,

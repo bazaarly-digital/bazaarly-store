@@ -6,8 +6,10 @@ import { useSearchParams } from 'next/navigation'
 import { Eye, EyeOff, ArrowRight } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import toast from 'react-hot-toast'
+import { useShopText } from '@/components/ShopTextProvider'
 
 function LoginForm() {
+  const shopText = useShopText()
   const searchParams = useSearchParams()
   // FIX: use useSearchParams() instead of window.location.search
   // window.location.search is read before hydration in App Router so the
@@ -16,6 +18,7 @@ function LoginForm() {
   const authError = searchParams.get('error')
   const [brandName, setBrandName] = useState(process.env.NEXT_PUBLIC_BRAND_NAME || 'Our Store')
   const [brandSubtitle, setBrandSubtitle] = useState('')
+  const [brandTagline, setBrandTagline] = useState('')
   const [logoUrl, setLogoUrl] = useState('')
 
   useEffect(() => {
@@ -27,7 +30,7 @@ function LoginForm() {
   useEffect(() => {
     const supabase = createClient()
     supabase.from('site_config').select('key, value')
-      .in('key', ['brand_name', 'brand_subtitle', 'logo_url'])
+      .in('key', ['brand_name', 'brand_subtitle', 'logo_url', 'brand_tagline'])
       .then(({ data }) => {
         if (!data) return
         const cfg: Record<string, string> = {}
@@ -35,6 +38,7 @@ function LoginForm() {
         if (cfg.brand_name) setBrandName(cfg.brand_name)
         if (cfg.brand_subtitle) setBrandSubtitle(cfg.brand_subtitle)
         if (cfg.logo_url) setLogoUrl(cfg.logo_url)
+        if (cfg.brand_tagline) setBrandTagline(cfg.brand_tagline)
       })
   }, [])
   const [email, setEmail] = useState('')
@@ -106,7 +110,7 @@ function LoginForm() {
           <p style={{ color: '#C9A84C', fontSize: 10, letterSpacing: '0.35em', textTransform: 'uppercase', marginBottom: 20 }}>{brandSubtitle ? `✦ ${brandSubtitle} ✦` : ''}</p>
           <div style={{ width: 80, height: 1, background: 'linear-gradient(to right, transparent, #C9A84C, transparent)', marginBottom: 20 }} />
           <p style={{ fontSize: 18, fontWeight: 300, fontStyle: 'italic', color: 'rgba(255,255,255,0.7)', fontFamily: 'Cormorant Garamond, serif', lineHeight: 1.6 }}>
-            "Pure Silk. Timeless Tradition.<br />Royal Elegance."
+            &ldquo;{brandTagline || shopText.tagline}&rdquo;
           </p>
         </div>
       </div>

@@ -1,22 +1,18 @@
 'use client'
 import { useState } from 'react'
 import { ChevronDown } from 'lucide-react'
+import { useShopText } from '@/components/ShopTextProvider'
 // FIX: Removed framer-motion — accordion uses CSS max-height transition,
 // chevron uses CSS rotate. Zero JS animation overhead.
 // Also removed stagger delay (i * 0.07s) — made last FAQ item appear 700ms late.
 
-const DEFAULT_FAQS = [
-  { q: 'Are your sarees 100% authentic?', a: 'Yes, all our sarees are sourced directly from weavers and certified silk boards across India.' },
-  { q: 'What is your return policy?', a: 'We offer a 7-day return window for unused items in original packaging. Please contact us to initiate a return.' },
-  { q: 'How long does delivery take?', a: 'Standard delivery takes 5-7 business days. Express delivery options are available at checkout.' },
-  { q: 'Do you offer Cash on Delivery?', a: 'Yes, we offer Cash on Delivery across most Indian pincodes.' },
-  { q: 'How do I care for my silk saree?', a: 'Dry clean only is recommended for pure silk sarees. Store in a cool, dry place wrapped in muslin cloth.' },
-]
+// Default questions come from the shop type (lib/shop-text.ts); admin can replace them with faq_items
 
 export default function FaqClient({ cfg }: { cfg: Record<string, string> }) {
+  const shopText = useShopText()
   const [open, setOpen] = useState<number | null>(null)
 
-  let faqs = DEFAULT_FAQS
+  let faqs = shopText.faqs
   try {
     if (cfg.faq_items) {
       const parsed = JSON.parse(cfg.faq_items)

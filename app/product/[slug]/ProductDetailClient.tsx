@@ -15,6 +15,7 @@ import Breadcrumb from '@/components/layout/Breadcrumb'
 import type { Product, ProductVariant, Review, SiteConfig } from '@/types'
 import toast from 'react-hot-toast'
 import { OPTIONAL_PAGES, isPageOn } from '@/lib/site'
+import { useShopText } from '@/components/ShopTextProvider'
 
 // ── ZoomImage ────────────────────────────────────────────────────────────────
 // Memoised to prevent full re-render on every mousemove.
@@ -159,6 +160,7 @@ function Accordion({ id, title, children, openSection, setOpenSection }: {
 export default function ProductDetailClient({ product, reviews, relatedProducts, config, userId }: {
   product: Product; reviews: Review[]; relatedProducts: Product[]; config: SiteConfig; userId?: string
 }) {
+  const shopText = useShopText()
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant>(product.variants[0])
   const [activeImage, setActiveImage] = useState(0)
   const [showVideo, setShowVideo] = useState(false)
@@ -821,7 +823,7 @@ export default function ProductDetailClient({ product, reviews, relatedProducts,
                   <p className="text-xs mb-4" style={{ color: '#1B7A3E' }}>✔ You purchased this product — your review will be marked as verified.</p>
                 )}
                 <div className="flex gap-1 mb-4" role="group" aria-label="Rating">{Array.from({ length: 5 }).map((_, i) => <button type="button" key={i} aria-label={`Rate ${i + 1} star${i > 0 ? 's' : ''}`} aria-pressed={i < reviewRating} onClick={() => setReviewRating(i + 1)}><Star size={22} fill={i < reviewRating ? 'var(--gold)' : 'none'} stroke="var(--gold)" /></button>)}</div>
-                <textarea value={reviewText} onChange={e => setReviewText(e.target.value)} placeholder="Share your experience with this saree..." className="input-base w-full mb-3" style={{ height: 100, padding: '12px 14px', resize: 'none' }} />
+                <textarea value={reviewText} onChange={e => setReviewText(e.target.value)} placeholder={`Share your experience with this ${shopText.itemSingular}...`} className="input-base w-full mb-3" style={{ height: 100, padding: '12px 14px', resize: 'none' }} />
                 <button type="button" className="btn-primary" onClick={submitReview} disabled={reviewSubmitting || !reviewText.trim()}>
                   {reviewSubmitting ? 'Submitting...' : 'Submit Review'}
                 </button>

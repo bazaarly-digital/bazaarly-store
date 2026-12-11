@@ -7,8 +7,10 @@ import type { SiteConfig, Category } from '@/types'
 import toast from 'react-hot-toast'
 import { createClient } from '@/lib/supabase/client'
 import { OPTIONAL_PAGES, isPageOn } from '@/lib/site'
+import { useShopText } from '@/components/ShopTextProvider'
 
 export default function Footer({ config, categories }: { config: SiteConfig; categories: Category[] }) {
+  const shopText = useShopText()
   const [email, setEmail] = useState('')
   const [loading, setLoading] = useState(false)
 
@@ -41,7 +43,7 @@ export default function Footer({ config, categories }: { config: SiteConfig; cat
       <div className="border-b py-12" style={{ borderColor: 'var(--border)', background: 'var(--crimson)' }}>
         <div className="page-container text-center">
           <p className="text-xs tracking-widest uppercase mb-2" style={{ color: 'var(--gold-light)' }}>Join the Circle</p>
-          <h3 className="text-3xl font-light text-white mb-2" style={{ fontFamily: 'var(--font-heading)' }}>Stay Draped in Elegance</h3>
+          <h3 className="text-3xl font-light text-white mb-2" style={{ fontFamily: 'var(--font-heading)' }}>{shopText.newsletterHeading}</h3>
           <p className="text-sm mb-6 text-white/70">Get early access to new arrivals, exclusive offers and styling tips.</p>
           <form onSubmit={handleSubscribe} className="newsletter-input-group">
             <input
@@ -71,14 +73,14 @@ export default function Footer({ config, categories }: { config: SiteConfig; cat
           {/* Brand */}
           <div className="md:col-span-2 footer-brand">
             <div className="flex items-center gap-3 mb-4">
-              <Image src={config.logo_url || ""} alt={config.brand_name || "Logo"} width={48} height={48} className="object-contain" />
+              {config.logo_url && <Image src={config.logo_url} alt={config.brand_name || "Logo"} width={48} height={48} className="object-contain" />}
               <div>
                 <p className="font-semibold" style={{ fontFamily: 'var(--font-heading)', color: 'var(--crimson)', fontSize: '18px' }}>{config.brand_name || process.env.NEXT_PUBLIC_BRAND_NAME || 'Our Store'}</p>
                 <p className="text-xs tracking-widest" style={{ color: 'var(--gold)', letterSpacing: '0.12em' }}>{config.brand_subtitle || ''}</p>
               </div>
             </div>
             <p className="text-xs leading-relaxed mb-4" style={{ color: 'var(--text-secondary)' }}>
-              A legacy of finest silk and traditional sarees, crafted with generations of expertise. Pure Silk. Timeless Tradition. Royal Elegance.
+              {shopText.storeBlurb} {config.brand_tagline || shopText.tagline}
             </p>
             {/* Contact */}
             <div className="space-y-2">

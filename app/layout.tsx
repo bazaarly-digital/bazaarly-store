@@ -7,6 +7,8 @@ import PullToRefresh from '@/components/layout/PullToRefresh'
 import { Suspense } from 'react'
 import FontLoader from '@/components/layout/FontLoader'
 import { createClient } from '@/lib/supabase/server'
+import { loadShopText } from '@/lib/shop-text-server'
+import { ShopTextProvider } from '@/components/ShopTextProvider'
 
 import { SITE_URL } from '@/lib/site'
 const BRAND_NAME = process.env.NEXT_PUBLIC_BRAND_NAME || 'Our Store'
@@ -19,10 +21,11 @@ export async function generateMetadata(): Promise<Metadata> {
     const cfg: Record<string, string> = {}
     data?.forEach((r: any) => { cfg[r.key] = r.value })
 
+    const text = await loadShopText()
     const name = cfg.brand_name || BRAND_NAME
-    const tagline = cfg.brand_tagline || 'Pure Silk. Timeless Tradition. Royal Elegance.'
+    const tagline = cfg.brand_tagline || text.tagline
     const logo = cfg.logo_url || ''
-    const desc = `Shop the finest silk and traditional sarees at ${name}. ${tagline} Kanjivaram, Banarasi, Chanderi and more. Free shipping above ₹1,999.`
+    const desc = `Shop at ${name}. ${tagline} ${text.seoSummary}`
 
     return {
       title: {
@@ -30,13 +33,7 @@ export async function generateMetadata(): Promise<Metadata> {
         template: `%s | ${name}`,
       },
       description: desc,
-      keywords: [
-        'sarees online', 'silk sarees', 'buy sarees India',
-        'kanjivaram saree', 'banarasi silk saree', 'bridal saree',
-        'handloom sarees', 'traditional sarees', 'pure silk saree',
-        'wedding saree', 'festive sarees', 'designer sarees',
-        name.toLowerCase(), 'sarees online shopping',
-      ],
+      keywords: [...text.seoKeywords, name.toLowerCase()],
       authors: [{ name }],
       creator: name,
       publisher: name,
@@ -74,8 +71,8 @@ export async function generateMetadata(): Promise<Metadata> {
     }
   } catch {
     return {
-      title: `${BRAND_NAME} — Premium Silk Sarees`,
-      description: 'Shop pure silk sarees online. Kanjivaram, Banarasi, Chanderi and more.',
+      title: BRAND_NAME,
+      description: `Shop online at ${BRAND_NAME}.`,
     }
   }
 }
@@ -113,6 +110,7 @@ async function getBrandConfig() {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const brand = await getBrandConfig()
+  const shopText = await loadShopText()
   const headingFont = brand.font_heading.replace(/ /g, '+')
   const bodyFont = brand.font_body.replace(/ /g, '+')
   const fontsUrl = `https://fonts.googleapis.com/css2?family=${headingFont}:ital,wght@0,300;0,400;0,600;1,300;1,400&family=${bodyFont}:wght@300;400;500&display=swap`
@@ -161,14 +159,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     },
   }
 
-  // LocalBusiness / ClothingStore schema
+  // LocalBusiness schema (ClothingStore / JewelryStore, from the shop type)
   const localBusinessSchema = {
     '@context': 'https://schema.org',
-    '@type': 'ClothingStore',
+    '@type': shopText.schemaType,
     name: b.brand_name || BRAND_NAME,
     url: SITE_URL,
     image: b.logo_url || '',
-    description: `Premium silk sarees — Kanjivaram, Banarasi, Chanderi and more. Shop online with free shipping.`,
+    description: shopText.seoSummary,
     priceRange: '₹₹₹',
     currenciesAccepted: 'INR',
     paymentAccepted: 'Cash, Credit Card, Debit Card, UPI, Net Banking, COD',
@@ -246,7 +244,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               gtag('config', 'G-XXXXXXXXXX');
             `}</Script>
         */}
-        <div id="main-content">{children}</div>
+        <ShopTextProvider value={shopText}>
+          <div id="main-content">{children}</div>
+        </ShopTextProvider>
       </body>
     </html>
   )

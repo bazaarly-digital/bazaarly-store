@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { Resend } from 'resend'
-import { getCfg } from '@/lib/get-config'
+import { getCfg, getCfgMap } from '@/lib/get-config'
+import { getShopText } from '@/lib/shop-text'
 
 import { SITE_URL } from '@/lib/site'
 
@@ -39,7 +40,7 @@ async function notifyRestockWaiters(supabase: any, productId: string, colour: st
         from: fromEmail,
         to: req.email,
         subject: `${productName} is back in stock! — ${brandName}`,
-        html: restockAvailableEmailHtml(productName, colour, productUrl, brandName, brandSubtitle),
+        html: restockAvailableEmailHtml(productName, colour, productUrl, brandName, brandSubtitle, getShopText(await getCfgMap()).itemSingular),
       }).catch(() => {})
     }
 
@@ -52,7 +53,7 @@ async function notifyRestockWaiters(supabase: any, productId: string, colour: st
   } catch {}
 }
 
-function restockAvailableEmailHtml(productName: string, colour: string, productUrl: string, brandName: string, brandSubtitle = ''): string {
+function restockAvailableEmailHtml(productName: string, colour: string, productUrl: string, brandName: string, brandSubtitle = '', itemWord = 'item'): string {
   return `<!DOCTYPE html><html>
 <body style="margin:0;padding:0;background:#FDFAF7;font-family:'DM Sans',Arial,sans-serif;">
   <div style="max-width:560px;margin:32px auto;background:white;border-radius:8px;overflow:hidden;">
@@ -65,7 +66,7 @@ function restockAvailableEmailHtml(productName: string, colour: string, productU
         <span style="display:inline-block;background:#EAF6ED;color:#15803D;font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;padding:5px 14px;border-radius:99px;">Back in Stock!</span>
       </div>
       <h2 style="font-size:20px;font-weight:400;color:#1A1A1A;margin:0 0 12px;font-family:Georgia,serif;text-align:center;">Great news &#8212; it is available again!</h2>
-      <p style="font-size:14px;color:#5A4A3A;line-height:1.7;margin:0 0 20px;text-align:center;">The saree you were waiting for is back in stock. Grab it before it sells out!</p>
+      <p style="font-size:14px;color:#5A4A3A;line-height:1.7;margin:0 0 20px;text-align:center;">The ${itemWord} you were waiting for is back in stock. Grab it before it sells out!</p>
       <div style="background:#FFF8F0;border-left:3px solid #C9A84C;padding:14px 18px;margin-bottom:24px;">
         <p style="margin:0;font-size:15px;font-weight:500;color:#1A1A1A;">${productName}</p>
         <p style="margin:4px 0 0;font-size:13px;color:#5A4A3A;">Colour: ${colour}</p>
