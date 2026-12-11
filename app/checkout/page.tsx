@@ -282,9 +282,6 @@ export default function CheckoutPage() {
     try {
       const supabase = createClient()
       const { data: { session } } = await supabase.auth.refreshSession()
-      // Use session email as the authoritative address — the email state variable
-      // may still be '' if the getUser() useEffect hasn't resolved yet (race condition).
-      const confirmedEmail = session?.user?.email || email
       const addressData = buildAddress()
 
       // Single atomic server call — handles stock lock, order creation, and stock deduction
@@ -314,48 +311,7 @@ export default function CheckoutPage() {
         return
       }
 
-      // Send confirmation email (non-blocking) — skipped if the order was already saved
-      // (and emailed) from Razorpay's own message
-      if (!result.alreadyExists) fetch('/api/send-email', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          type: 'order_confirmation',
-          order: {
-            id: result.orderId,
-            order_number: result.orderNumber,
-            total_amount: result.total ?? total,
-            subtotal: result.quote?.subtotal ?? sub,
-            shipping_charge: result.quote?.shipping ?? shipping,
-            total_gst: result.quote?.gst ?? gst,
-            gift_wrap_fee: result.quote?.giftWrapFee ?? giftWrapFee,
-            coupon_code: result.quote?.couponCode ?? couponCodeNow,
-            coupon_discount: result.quote?.couponDiscount ?? discount ?? 0,
-            payment_method: paymentMethod,
-            payment_status: paymentMethod === 'cod' ? 'pending' : 'paid',
-            razorpay_payment_id: razorpayPaymentId || null,
-            address_snapshot: {
-              full_name: form.fullName,
-              phone: form.phone,
-              address_line1: form.addressLine1,
-              address_line2: form.addressLine2 || '',
-              city: form.city,
-              state: form.state,
-              pincode: form.pincode,
-            },
-          },
-          items: (result.quote?.lines || []).map((l: any) => ({
-            product_name: l.productName,
-            colour: l.colour,
-            quantity: l.quantity,
-            sale_price: l.unitPrice,
-            original_price: l.originalPrice,
-            total: l.total,
-          })),
-          customerEmail: confirmedEmail,
-        }),
-      }).catch(() => {})
-
+      // The confirmation email is sent by the server (api/place-order or api/payment-webhook)
       await clearCart(userId || undefined)
       toast.success(paymentMethod === 'cod' ? 'Order placed! Pay on delivery.' : 'Payment successful! Order confirmed.')
       router.push(`/orders/${result.orderId}?new=1`)

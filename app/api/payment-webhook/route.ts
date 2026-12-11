@@ -4,6 +4,7 @@ import crypto from 'crypto'
 import { getCfg } from '@/lib/get-config'
 import { priceOrder, quoteBlocker } from '@/lib/pricing'
 import { cleanDetails, findOrderByPayment, orderEmailBody, razorpayClient, saveOrder } from '@/lib/orders'
+import { sendStoreEmail } from '@/lib/email'
 
 /**
  * Razorpay calls this for every payment (set up in Razorpay Dashboard →
@@ -80,12 +81,7 @@ export async function POST(request: Request) {
       // The customer left before seeing the confirmation: empty their saved cart and email them
       try { await supabase.from('carts').delete().eq('user_id', pending.user_id) } catch {}
       if (customerEmail) {
-        try {
-          await fetch(new URL('/api/send-email', request.url), {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(orderEmailBody(saved, quote, details, 'razorpay', payment.id, customerEmail)),
-          })
-        } catch {}
+        await sendStoreEmail(orderEmailBody(saved, quote, details, 'razorpay', payment.id, customerEmail)).catch(() => null)
       }
     }
     return NextResponse.json({ ok: true, orderId: saved.orderId })

@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import crypto from 'crypto'
 import { priceOrder, quoteBlocker } from '@/lib/pricing'
-import { cleanDetails, findOrderByPayment, razorpayClient, saveOrder } from '@/lib/orders'
+import { cleanDetails, findOrderByPayment, orderEmailBody, razorpayClient, saveOrder } from '@/lib/orders'
+import { sendStoreEmail } from '@/lib/email'
 
 // Saves the customer's order:
 // - Cash on delivery: priced on the server and saved
@@ -81,6 +82,10 @@ export async function POST(request: Request) {
 
     if (!isCod) {
       try { await supabase.from('pending_checkouts').delete().eq('razorpay_order_id', razorpayOrderId) } catch {}
+    }
+    // Confirmation email from the server (not when the order was already saved and emailed)
+    if (!saved.alreadyExists && user.email) {
+      await sendStoreEmail(orderEmailBody(saved, quote, details, isCod ? 'cod' : 'razorpay', isCod ? null : razorpayPaymentId, user.email)).catch(() => null)
     }
     return NextResponse.json({ success: true, orderId: saved.orderId, orderNumber: saved.orderNumber, total: saved.total, alreadyExists: saved.alreadyExists, quote })
   } catch (error: any) {

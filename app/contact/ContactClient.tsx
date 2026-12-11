@@ -1,7 +1,6 @@
 'use client'
 import { useState } from 'react'
 import { Phone, Mail, MapPin, Clock, MessageCircle, Send, CheckCircle } from 'lucide-react'
-import { createClient } from '@/lib/supabase/client'
 import toast from 'react-hot-toast'
 import { useShopText } from '@/components/ShopTextProvider'
 
@@ -25,23 +24,17 @@ export default function ContactClient({ cfg }: { cfg: Record<string, string> }) 
     if (!formName.trim() || !formEmail.trim() || !formMessage.trim()) return
     setFormSending(true)
     try {
-      const supabase = createClient()
-      const { error } = await supabase.from('contact_messages').insert({
-        name: formName.trim(),
-        email: formEmail.trim(),
-        phone: formPhone.trim() || null,
-        message: formMessage.trim(),
-        created_at: new Date().toISOString(),
-      })
-      if (error) throw error
-      await fetch('/api/send-email', {
+      // Saved and emailed by the store's server (api/contact), which also limits repeat messages
+      const res = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ type: 'contact_message', name: formName.trim(), customerEmail: formEmail.trim(), phone: formPhone.trim() || undefined, message: formMessage.trim() }),
-      }).catch(() => {})
+        body: JSON.stringify({ name: formName.trim(), email: formEmail.trim(), phone: formPhone.trim(), message: formMessage.trim() }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error || '')
       setFormSent(true)
-    } catch {
-      toast.error("Something went wrong. Please try again or contact us directly.")
+    } catch (err: any) {
+      toast.error(err?.message || "Something went wrong. Please try again or contact us directly.")
     }
     setFormSending(false)
   }

@@ -185,6 +185,8 @@ export async function saveOrder(supabase: SupabaseClient, o: {
 /** The order confirmation email, in the shape api/send-email expects */
 export function orderEmailBody(r: { orderId: string; orderNumber: string; total: number }, quote: Quote, details: CheckoutDetails,
   method: 'cod' | 'razorpay', paymentId: string | null, customerEmail: string) {
+  // Customer-typed address: cleaned so it shows as text in the emails
+  const t = (v: any) => String(v || '').slice(0, 200).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
   const a = details.addressData
   return {
     type: 'order_confirmation',
@@ -195,12 +197,12 @@ export function orderEmailBody(r: { orderId: string; orderNumber: string; total:
       payment_method: method === 'cod' ? 'cod' : 'online', payment_status: method === 'cod' ? 'pending' : 'paid',
       razorpay_payment_id: paymentId,
       address_snapshot: {
-        full_name: a.full_name || '', phone: a.phone || '', address_line1: a.address_line1 || '',
-        address_line2: a.address_line2 || '', city: a.city || '', state: a.state || '', pincode: a.pincode || '',
+        full_name: t(a.full_name), phone: t(a.phone), address_line1: t(a.address_line1),
+        address_line2: t(a.address_line2), city: t(a.city), state: t(a.state), pincode: t(a.pincode),
       },
     },
     items: quote.lines.map(l => ({
-      product_name: l.productName, colour: l.colour, quantity: l.quantity,
+      product_name: t(l.productName), colour: t(l.colour), quantity: l.quantity,
       sale_price: l.unitPrice, original_price: l.originalPrice, total: l.total,
     })),
     customerEmail,
