@@ -6,6 +6,8 @@ import { useCartStore } from '@/lib/store/cart'
 import { INDIAN_STATES } from '@/lib/utils'  // FIX #10: import from shared utils (was re-declared locally with 4 missing states)
 import toast from 'react-hot-toast'
 import Image from 'next/image'
+import { useShopText } from '@/components/ShopTextProvider'
+import { SHOP_PROFILE } from '@/lib/shop-text'
 
 declare global { interface Window { Razorpay: any } }
 
@@ -20,6 +22,7 @@ const F = ({ label, required, children }: { label: string; required?: boolean; c
 
 export default function CheckoutPage() {
   const router = useRouter()
+  const shopText = useShopText()
   const { items, subtotal, clearCart, appliedCoupon, couponDiscount } = useCartStore()
   const [userId, setUserId] = useState<string | null>(null)
   const [email, setEmail] = useState('')
@@ -43,7 +46,7 @@ export default function CheckoutPage() {
   // FIX #3: read shipping threshold and GST rate from site_config instead of hardcoding
   const [freeShippingThreshold, setFreeShippingThreshold] = useState(1999)
   const [defaultShippingCharge, setDefaultShippingCharge] = useState(99)
-  const [defaultGstRate, setDefaultGstRate] = useState(5)
+  const [defaultGstRate, setDefaultGstRate] = useState(SHOP_PROFILE.defaultGstRate)
   // FIX: order number prefix from site_config — falls back to NEXT_PUBLIC_BRAND_SHORT_NAME then 'ORD'
   const [orderPrefix, setOrderPrefix] = useState(process.env.NEXT_PUBLIC_BRAND_SHORT_NAME || 'ORD')
 
@@ -72,7 +75,7 @@ export default function CheckoutPage() {
         cfg.forEach((r: any) => {
           if (r.key === 'free_shipping_above') setFreeShippingThreshold(Number(r.value) || 1999)
           if (r.key === 'default_shipping_charge') setDefaultShippingCharge(Number(r.value) || 99)
-          if (r.key === 'default_gst_rate') setDefaultGstRate(Number(r.value) || 5)
+          if (r.key === 'default_gst_rate') setDefaultGstRate(Number(r.value) || SHOP_PROFILE.defaultGstRate)
           // FIX: read brand_short_name to use as order number prefix
           if (r.key === 'brand_short_name' && r.value?.trim()) setOrderPrefix(r.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))
         })
@@ -155,6 +158,7 @@ export default function CheckoutPage() {
       toast.error('Please enter a valid 6-digit pincode'); return
     }
     if (items.length === 0) { toast.error('Your cart is empty'); return }
+    if (shopText.enquiryAbove > 0 && sub > shopText.enquiryAbove) { router.push('/cart'); return }
     setLoading(true)
 
     try {
@@ -316,6 +320,15 @@ export default function CheckoutPage() {
     <div className="page-container py-20 text-center">
       <p className="text-lg mb-4" style={{ fontFamily: 'var(--font-heading)', color: 'var(--text-primary)' }}>Your cart is empty</p>
       <button type="button" onClick={() => router.push('/shop')} className="btn-primary">Browse Collection</button>
+    </div>
+  )
+
+  // Above the shop's online limit: the order is taken on WhatsApp from the cart page
+  if (shopText.enquiryAbove > 0 && sub > shopText.enquiryAbove) return (
+    <div className="page-container py-20 text-center">
+      <p className="text-lg mb-2" style={{ fontFamily: 'var(--font-heading)', color: 'var(--text-primary)' }}>This order is taken personally</p>
+      <p className="text-sm mb-6" style={{ color: 'var(--text-secondary)' }}>Orders above ₹{shopText.enquiryAbove.toLocaleString('en-IN')} are confirmed with you on WhatsApp.</p>
+      <button type="button" onClick={() => router.push('/cart')} className="btn-primary">Back to Cart</button>
     </div>
   )
 

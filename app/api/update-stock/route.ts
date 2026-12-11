@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { Resend } from 'resend'
 import { getCfg, getCfgMap } from '@/lib/get-config'
-import { getShopText } from '@/lib/shop-text'
+import { getShopText, SHOP_PROFILE } from '@/lib/shop-text'
 
 import { SITE_URL } from '@/lib/site'
 
@@ -69,7 +69,7 @@ function restockAvailableEmailHtml(productName: string, colour: string, productU
       <p style="font-size:14px;color:#5A4A3A;line-height:1.7;margin:0 0 20px;text-align:center;">The ${itemWord} you were waiting for is back in stock. Grab it before it sells out!</p>
       <div style="background:#FFF8F0;border-left:3px solid #C9A84C;padding:14px 18px;margin-bottom:24px;">
         <p style="margin:0;font-size:15px;font-weight:500;color:#1A1A1A;">${productName}</p>
-        <p style="margin:4px 0 0;font-size:13px;color:#5A4A3A;">Colour: ${colour}</p>
+        <p style="margin:4px 0 0;font-size:13px;color:#5A4A3A;">${SHOP_PROFILE.optionLabel}: ${colour}</p>
       </div>
       <div style="text-align:center;margin-bottom:24px;">
         <a href="${productUrl}" style="display:inline-block;padding:14px 32px;background:linear-gradient(135deg,#8B1A2B,#6B1220);color:white;text-decoration:none;font-size:13px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;border-radius:4px;">Shop Now &#8594;</a>

@@ -1,7 +1,10 @@
 import { NextResponse } from 'next/server'
 import { Resend } from 'resend'
 import { getCfg, getCfgMap } from '@/lib/get-config'
-import { getShopText } from '@/lib/shop-text'
+import { getShopText, SHOP_PROFILE } from '@/lib/shop-text'
+
+// "Size 2.6" for jewellery; colours are shown as they are
+const optionText = (v: string) => !v || v === 'Single Piece' ? '' : SHOP_PROFILE.optionKind === 'size' ? `Size ${v} · ` : `${v} · `
 
 import { SITE_URL } from '@/lib/site'
 const ADMIN_URL = process.env.NEXT_PUBLIC_ADMIN_URL || 'https://skss-admin-u9ms.vercel.app'
@@ -45,7 +48,7 @@ function orderConfirmationHtml(order: any, items: any[], brandName: string) {
     <tr>
       <td style="padding:12px;border-bottom:1px solid #F5EDE3;">
         <strong style="color:#1A1A1A;">${item.product_name}</strong><br/>
-        <span style="color:#8B7355;font-size:13px;">${item.colour} · Qty: ${item.quantity}</span>
+        <span style="color:#8B7355;font-size:13px;">${optionText(item.colour)}Qty: ${item.quantity}</span>
       </td>
       <td style="padding:12px;border-bottom:1px solid #F5EDE3;text-align:right;color:#8B1A2B;font-weight:600;">
         &#8377;${Number(item.total || (item.sale_price || item.original_price) * item.quantity).toLocaleString('en-IN')}
@@ -286,7 +289,7 @@ function restockConfirmationHtml(productName: string, colour: string, brandName:
       <p style="font-size:14px;color:#5A4A3A;line-height:1.7;margin:0 0 20px;">We have added you to the waitlist for:</p>
       <div style="background:#FFF8F0;border-left:3px solid #C9A84C;padding:14px 18px;margin-bottom:24px;">
         <p style="margin:0;font-size:15px;font-weight:500;color:#1A1A1A;">${productName}</p>
-        <p style="margin:4px 0 0;font-size:13px;color:#5A4A3A;">Colour: ${colour}</p>
+        <p style="margin:4px 0 0;font-size:13px;color:#5A4A3A;">${SHOP_PROFILE.optionLabel}: ${colour}</p>
       </div>
       <p style="font-size:14px;color:#5A4A3A;line-height:1.7;margin:0 0 24px;">As soon as this item is back in stock, you will be the first to know. We will send you an email with a direct link so you can grab it before it sells out again.</p>
       <div style="text-align:center;margin-bottom:20px;">
@@ -311,7 +314,7 @@ function restockAvailableHtml(productName: string, colour: string, productUrl: s
       <p style="font-size:14px;color:#5A4A3A;line-height:1.7;margin:0 0 20px;">The %%ITEM%% you were waiting for is back in stock. Grab it before it sells out again!</p>
       <div style="background:#FFF8F0;border-left:3px solid #C9A84C;padding:14px 18px;margin-bottom:24px;">
         <p style="margin:0;font-size:15px;font-weight:500;color:#1A1A1A;">${productName}</p>
-        <p style="margin:4px 0 0;font-size:13px;color:#5A4A3A;">Colour: ${colour}</p>
+        <p style="margin:4px 0 0;font-size:13px;color:#5A4A3A;">${SHOP_PROFILE.optionLabel}: ${colour}</p>
       </div>
       <div style="text-align:center;margin-bottom:24px;">
         <a href="${productUrl}" style="display:inline-block;padding:14px 32px;background:linear-gradient(135deg,#8B1A2B,#6B1220);color:white;text-decoration:none;font-size:13px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;border-radius:4px;box-shadow:0 4px 14px rgba(139,26,43,0.35);">Shop Now &#8594;</a>

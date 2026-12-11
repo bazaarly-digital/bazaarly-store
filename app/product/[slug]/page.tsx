@@ -13,6 +13,7 @@ export const revalidate = 60
 
 import { SITE_URL } from '@/lib/site'
 import { getShopText } from '@/lib/shop-text'
+import { productSeoParts, productMaterial } from '@/lib/product-details'
 const BRAND_NAME = process.env.NEXT_PUBLIC_BRAND_NAME || 'Our Store'
 
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
@@ -32,9 +33,7 @@ export async function generateMetadata({ params }: { params: { slug: string } })
     // Rich product description for SEO
     const descParts = [
       product.description || '',
-      product.fabric ? `Made from ${product.fabric}.` : '',
-      product.weaveType ? `${product.weaveType} weave.` : '',
-      product.originRegion ? `From ${product.originRegion}.` : '',
+      ...productSeoParts(product),
       product.occasion?.length ? `Perfect for ${product.occasion.slice(0, 3).join(', ')}.` : '',
       `Price: ₹${price.toLocaleString('en-IN')}.`,
       'Free shipping available. Easy returns.',
@@ -42,7 +41,7 @@ export async function generateMetadata({ params }: { params: { slug: string } })
 
     const keywords = [
       product.name,
-      product.fabric && `${product.fabric} ${t.itemSingular}`,
+      productMaterial(product) && `${productMaterial(product)} ${t.itemSingular}`,
       product.weaveType && `${product.weaveType} ${t.itemSingular}`,
       product.originRegion && `${product.originRegion} ${t.itemSingular}`,
       ...(product.occasion || []).map((o: string) => `${o.toLowerCase()} ${t.collection}`),
@@ -158,8 +157,8 @@ export default async function ProductPage({ params }: { params: { slug: string }
         },
       })),
     } : {}),
-    ...(product.fabric ? {
-      material: product.fabric,
+    ...(productMaterial(product) ? {
+      material: productMaterial(product),
     } : {}),
     ...(product.originRegion ? {
       countryOfOrigin: {

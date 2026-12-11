@@ -9,8 +9,21 @@ import { useCartStore } from '@/lib/store/cart'
 import Breadcrumb from '@/components/layout/Breadcrumb'
 import toast from 'react-hot-toast'
 import { useShopText } from '@/components/ShopTextProvider'
+import { SHOP_PROFILE, SHOP_TYPE } from '@/lib/shop-text'
+import { grams, metalLine } from '@/lib/product-details'
 
-const ROWS = [
+const JEWELLERY_ROWS = [
+  { label: 'Price',      key: 'price'   },
+  { label: 'Metal',      key: 'metal'   },
+  { label: 'Net Weight', key: 'netWeight' },
+  { label: 'Stones',     key: 'stones'  },
+  { label: 'HUID',       key: 'huid'    },
+  { label: 'Occasion',   key: 'occasion' },
+  { label: 'In Stock',   key: 'stock'   },
+  { label: 'Rating',     key: 'rating'  },
+]
+
+const TEXTILE_ROWS = [
   { label: 'Price',     key: 'price'   },
   { label: 'Fabric',    key: 'fabric'  },
   { label: 'Occasion',  key: 'occasion' },
@@ -20,6 +33,8 @@ const ROWS = [
   { label: 'In Stock',  key: 'stock'   },
   { label: 'Rating',    key: 'rating'  },
 ]
+
+const ROWS = SHOP_TYPE === 'jewellery' ? JEWELLERY_ROWS : TEXTILE_ROWS
 
 export default function ComparePage() {
   const shopText = useShopText()
@@ -46,6 +61,10 @@ export default function ComparePage() {
       case 'length':  return p.length ? `${p.length}m` : '—'
       case 'weight':  return p.weightGrams ? `${p.weightGrams}g` : '—'
       case 'blouse':  return p.blouseIncluded ? 'Included' : 'Not included'
+      case 'metal':   return metalLine(p) || '—'
+      case 'netWeight': return grams(p.netWeightG) || '—'
+      case 'stones':  return p.stoneDetails || '—'
+      case 'huid':    return p.huid || '—'
       case 'stock':   return p.isOutOfStock ? 'Out of stock' : `${p.totalStock} available`
       case 'rating':  return p.reviewCount > 0 ? `★ ${p.averageRating} (${p.reviewCount})` : 'No reviews yet'
       default:        return '—'
@@ -100,13 +119,18 @@ export default function ComparePage() {
                       </button>
                       <Link href={`/product/${p.slug}`}>
                         <div className="relative rounded-lg overflow-hidden mb-3" style={{ aspectRatio: '2/3', background: 'var(--cream)' }}>
-                          {img ? <Image src={img.url} alt={p.name} fill className="object-cover" sizes="180px" /> : <div className="w-full h-full flex items-center justify-center text-4xl">🥻</div>}
+                          {img ? <Image src={img.url} alt={p.name} fill className="object-cover" sizes="180px" /> : <div className="w-full h-full flex items-center justify-center text-4xl">{SHOP_PROFILE.itemEmoji}</div>}
                         </div>
                         <p className="text-sm font-semibold line-clamp-2 mb-1" style={{ color: 'var(--text-primary)', fontFamily: 'var(--font-heading)' }}>{p.name}</p>
                       </Link>
                       {!p.isOutOfStock && v && (
                         <button type="button"
                           onClick={() => {
+                            // Above the online limit, or a size to choose: go to the product page
+                            if ((shopText.enquiryAbove > 0 && getEffectivePrice(p) > shopText.enquiryAbove) ||
+                                (SHOP_PROFILE.optionKind === 'size' && (p.variants?.length || 0) > 1)) {
+                              router.push(`/product/${p.slug}`); return
+                            }
                             addItem({ productId: p.id, productName: p.name, productSlug: p.slug, productImage: img?.url || '', colour: v.colour, colourHex: v.colourHex, originalPrice: p.originalPrice, salePrice: p.salePrice, quantity: 1, stock: v.stock, gstRate: p.gstRate })
                             toast.success('Added to cart!', { icon: '🛍️', className: 'toast-brand toast-success-brand' })
                           }}

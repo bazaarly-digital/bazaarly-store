@@ -3,6 +3,7 @@ import { useCompareStore } from '@/lib/store/compare'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
 import { X, GitCompare } from 'lucide-react'
+import { SHOP_PROFILE } from '@/lib/shop-text'
 
 export default function CompareBar() {
   const { items, remove, clear } = useCompareStore()
@@ -25,7 +26,7 @@ export default function CompareBar() {
                   {img ? (
                     <Image src={img.url} alt={p.name} fill className="object-cover" sizes="40px" />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-lg">🥻</div>
+                    <div className="w-full h-full flex items-center justify-center text-lg">{SHOP_PROFILE.itemEmoji}</div>
                   )}
                 </div>
                 <button type="button" onClick={() => remove(p.id)}

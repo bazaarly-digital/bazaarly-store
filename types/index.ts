@@ -10,6 +10,9 @@ export interface Product {
   isNew:boolean; isFeatured:boolean; isBestseller:boolean; customFields:Record<string,string>;
   averageRating:number; reviewCount:number; createdAt:string; updatedAt:string;
   videoUrl:string|null;
+  /** Jewellery details (empty for other shop types) */
+  metal:string; purity:string; grossWeightG:number|null; netWeightG:number|null;
+  stoneDetails:string; makingCharges:string; huid:string;
 }
 export interface CartItem {
   productId:string; productName:string; productSlug:string; productImage:string;

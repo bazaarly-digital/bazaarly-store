@@ -34,3 +34,14 @@ export function isStorePaused(): boolean {
 // While paused, these API routes refuse to start NEW orders or reminder emails.
 // Everything else (payment checks, shipping, order emails) keeps running.
 export const PAUSE_BLOCKED_API = ['/api/razorpay', '/api/create-order', '/api/place-order', '/api/cron/']
+
+/**
+ * WhatsApp chat link with a message filled in. Empty when the shop has not
+ * set its WhatsApp number (or still has the sample number).
+ */
+export function whatsappLink(number: string | undefined | null, text: string): string {
+  let digits = String(number || '').replace(/\D/g, '')
+  if (!digits || digits === '919999999999') return ''
+  if (digits.length === 10) digits = `91${digits}`
+  return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`
+}

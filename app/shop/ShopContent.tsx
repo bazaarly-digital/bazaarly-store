@@ -8,8 +8,13 @@ import Breadcrumb from '@/components/layout/Breadcrumb'
 import { getEffectivePrice } from '@/lib/utils'
 import type { Product, Category, SiteConfig } from '@/types'
 import { useShopText } from '@/components/ShopTextProvider'
+import { SHOP_PROFILE } from '@/lib/shop-text'
 
-const DEFAULT_FABRICS = ['Silk','Cotton','Georgette','Chiffon','Linen','Organza','Net','Crepe','Tussar','Chanderi']
+// Materials for the filter: fabrics, or metals for jewellery shops
+const DEFAULT_FABRICS = SHOP_PROFILE.materialDefaults
+// Price slider range (₹50,000 for sarees, ₹5,00,000 for jewellery)
+const PRICE_MAX = SHOP_PROFILE.priceSliderMax
+const PRICE_STEP = SHOP_PROFILE.priceSliderStep
 const OCCASIONS = ['Wedding','Festive','Casual','Office','Party','Religious','Daily Wear']
 const SORT_OPTIONS = [
   { value: 'newest', label: 'Newest First' },
@@ -88,7 +93,7 @@ function FiltersContent({ activeCount, categories, fabrics, selectedCategory, se
           {categories.map(c => <FilterChip key={c.id} label={c.name} active={selectedCategory === c.slug} onClick={() => { setSelectedCategory(selectedCategory === c.slug ? '' : c.slug); setPage(1) }} />)}
         </div>
       </FilterSection>
-      <FilterSection title="Fabric">
+      <FilterSection title={SHOP_PROFILE.materialLabel}>
         <div className="flex flex-wrap gap-2">{fabrics.map(f => <FilterChip key={f} label={f} active={selectedFabrics.includes(f)} onClick={() => toggleFilter(selectedFabrics, f, setSelectedFabrics, 'fabrics')} />)}</div>
       </FilterSection>
       <FilterSection title="Occasion">
@@ -98,13 +103,13 @@ function FiltersContent({ activeCount, categories, fabrics, selectedCategory, se
         <div className="space-y-3">
           <div className="flex justify-between text-xs" style={{ color: 'var(--text-secondary)' }}>
             <span>₹{Number(priceMin || 0).toLocaleString('en-IN')}</span>
-            <span>₹{Number(priceMax || 50000).toLocaleString('en-IN')}</span>
+            <span>₹{Number(priceMax || PRICE_MAX).toLocaleString('en-IN')}</span>
           </div>
-          <input type="range" min={0} max={50000} step={500} aria-label="Price range" value={priceMin || 0}
-            onChange={e => { const v = Number(e.target.value); if (v <= Number(priceMax || 50000) - 500) { setPriceMin(v === 0 ? '' : String(v)); setPage(1) } }}
+          <input type="range" min={0} max={PRICE_MAX} step={PRICE_STEP} aria-label="Price range" value={priceMin || 0}
+            onChange={e => { const v = Number(e.target.value); if (v <= Number(priceMax || PRICE_MAX) - PRICE_STEP) { setPriceMin(v === 0 ? '' : String(v)); setPage(1) } }}
             className="price-slider w-full" />
-          <input type="range" min={0} max={50000} step={500} aria-label="Price range" value={priceMax || 50000}
-            onChange={e => { const v = Number(e.target.value); if (v >= Number(priceMin || 0) + 500) { setPriceMax(v === 50000 ? '' : String(v)); setPage(1) } }}
+          <input type="range" min={0} max={PRICE_MAX} step={PRICE_STEP} aria-label="Price range" value={priceMax || PRICE_MAX}
+            onChange={e => { const v = Number(e.target.value); if (v >= Number(priceMin || 0) + PRICE_STEP) { setPriceMax(v === PRICE_MAX ? '' : String(v)); setPage(1) } }}
             className="price-slider w-full" />
           <div className="flex gap-2 mt-1">
             {/* FIX (H-3): Clamp values — min>=0, and prevent max < min */}
@@ -242,14 +247,20 @@ export default function ShopContent({ products, categories, config, userId: serv
     let matched = false
     let newSearch = ''
 
-    // Detect fabric
-    for (const fab of FABRICS) {
-      if (t.includes(fab)) {
-        const canon = fab === 'kanchipuram' ? 'Kanjivaram' : fab === 'banaras' ? 'Banarasi' : fab.charAt(0).toUpperCase() + fab.slice(1)
-        setSelectedFabrics([canon])
-        matched = true
-        break
+    // Detect fabric (or metal, for jewellery shops)
+    if (SHOP_PROFILE.materialColumn === 'fabric') {
+      for (const fab of FABRICS) {
+        if (t.includes(fab)) {
+          const canon = fab === 'kanchipuram' ? 'Kanjivaram' : fab === 'banaras' ? 'Banarasi' : fab.charAt(0).toUpperCase() + fab.slice(1)
+          setSelectedFabrics([canon])
+          matched = true
+          break
+        }
       }
+    } else {
+      // longest names first, so "rose gold" wins over "gold"
+      const metal = [...fabrics].sort((a, b) => b.length - a.length).find(m => t.includes(m.toLowerCase()))
+      if (metal) { setSelectedFabrics([metal]); matched = true }
     }
 
     // Detect price — "under X", "below X", "less than X"

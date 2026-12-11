@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/client'
 import Link from 'next/link'
 import Breadcrumb from '@/components/layout/Breadcrumb'
 import { Package, ChevronRight, Search as SearchIcon, X } from 'lucide-react'
+import { SHOP_PROFILE } from '@/lib/shop-text'
 
 const OrderSkeleton = () => (
   <div className="card p-4 space-y-3">
@@ -138,7 +139,7 @@ export default function OrdersPage() {
                         style={{ width: 56, height: 64, background: 'var(--cream)', borderColor: 'var(--border)' }}>
                         {item.product_image
                           ? <Image src={item.product_image} alt={item.product_name || ''} fill sizes="56px" className="object-cover" />
-                          : <div className="w-full h-full flex items-center justify-center text-base">🥻</div>}
+                          : <div className="w-full h-full flex items-center justify-center text-base">{SHOP_PROFILE.itemEmoji}</div>}
                         {i === previewItems.length - 1 && extraCount > 0 && (
                           <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
                             <span className="text-white text-xs font-bold">+{extraCount}</span>

@@ -12,7 +12,7 @@ import BackToTop from '@/components/layout/BackToTop'
 export const revalidate = 60
 
 import { SITE_URL } from '@/lib/site'
-import { getShopText } from '@/lib/shop-text'
+import { getShopText, SHOP_PROFILE, materialList } from '@/lib/shop-text'
 
 export async function generateMetadata({ searchParams }: { searchParams: any }): Promise<Metadata> {
   const config = await getSiteConfig().catch(() => ({} as any))
@@ -69,15 +69,15 @@ export default async function ShopPage({ searchParams }: { searchParams: any }) 
   const [config, categories, fabricsData] = await Promise.all([
     getSiteConfig().catch(() => ({} as any)),
     getCategories().catch(() => []),
-    // Load fabric types
+    // Load the shop's materials for the filter (fabrics, or metals for jewellery)
     (async () => {
       try {
         const { createClient } = await import('@/lib/supabase/server')
         const sb = createClient()
-        const { data } = await sb.from('site_config').select('value').eq('key', 'fabric_types').maybeSingle()
-        if (data?.value) return JSON.parse(data.value) as string[]
+        const { data } = await sb.from('site_config').select('value').eq('key', SHOP_PROFILE.materialConfigKey).maybeSingle()
+        return materialList(data?.value)
       } catch {}
-      return ['Silk','Cotton','Georgette','Chiffon','Linen','Organza','Net','Crepe','Tussar','Chanderi']
+      return materialList()
     })(),
   ])
 

@@ -9,6 +9,10 @@ import { useCartStore } from '@/lib/store/cart'
 import { useWishlistStore } from '@/lib/store/wishlist'
 import { useCompareStore } from '@/lib/store/compare'
 import toast from 'react-hot-toast'
+import { useRouter } from 'next/navigation'
+import { useShopText } from '@/components/ShopTextProvider'
+import { SHOP_PROFILE } from '@/lib/shop-text'
+import { productSubtitle } from '@/lib/product-details'
 
 // #12 — Custom gold SVG star
 const StarIcon = ({ filled }: { filled: boolean }) => (
@@ -34,7 +38,9 @@ export default function ProductCard({ product, userId, index = 99 }: { product: 
   const [imgLoaded, setImgLoaded] = useState(false)
   const [wishlistLoading, setWishlistLoading] = useState(false)
   // #1 — selected variant for swatch interaction
-  const [selectedVariantIdx, setSelectedVariantIdx] = useState(0)
+  // (sizes: start on the first size in stock, so the card doesn't look sold out)
+  const [selectedVariantIdx, setSelectedVariantIdx] = useState(() =>
+    SHOP_PROFILE.optionKind === 'size' ? Math.max(0, (product.variants || []).findIndex(v => v.stock > 0)) : 0)
   // instant tap feedback
   const [tapped, setTapped] = useState(false)
 
@@ -56,12 +62,21 @@ export default function ProductCard({ product, userId, index = 99 }: { product: 
   // product.isOutOfStock = ALL variants out of stock
   // selectedVariant.stock = 0 means THIS colour is out of stock
   const selectedVariantOutOfStock = !selectedVariant || selectedVariant.stock === 0
+
+  // Some products can't go straight into the cart from the card:
+  // above the shop's online limit (enquiry only), or a size has to be chosen first.
+  const router = useRouter()
+  const shopText = useShopText()
+  const aboveLimit = shopText.enquiryAbove > 0 && effectivePrice > shopText.enquiryAbove
+  const mustChooseSize = SHOP_PROFILE.optionKind === 'size' && (product.variants?.length || 0) > 1
+  const quickAddLabel = aboveLimit ? 'Enquire' : mustChooseSize ? `Choose ${SHOP_PROFILE.optionLabel}` : 'Add to Cart'
   const isLowStock = selectedVariant && selectedVariant.stock > 0 && selectedVariant.stock <= 3
 
   const handleAddToCart = async (e: React.MouseEvent) => {
     e.preventDefault()
     e.stopPropagation()
     setTapped(false)
+    if (aboveLimit || mustChooseSize) { router.push(`/product/${product.slug}`); return }
     if (!selectedVariant) return
 
     // Re-check live stock from DB before adding — the product page data
@@ -173,7 +188,7 @@ export default function ProductCard({ product, userId, index = 99 }: { product: 
               ) : (
                 <div className="w-full h-full flex flex-col items-center justify-center gap-3"
                   style={{ background: 'linear-gradient(135deg, var(--cream) 0%, var(--cream-dark) 100%)' }}>
-                  <div className="text-5xl">🥻</div>
+                  <div className="text-5xl">{SHOP_PROFILE.itemEmoji}</div>
                   <p className="text-xs text-center px-4 font-medium"
                     style={{ color: 'var(--text-secondary)', fontFamily: 'var(--font-heading)' }}>
                     {product.name}
@@ -247,7 +262,7 @@ export default function ProductCard({ product, userId, index = 99 }: { product: 
                 onMouseEnter={e => (e.currentTarget.style.background = 'var(--gold)')}
                 onMouseLeave={e => (e.currentTarget.style.background = 'var(--crimson)')}
                 onClick={handleAddToCart}>
-                <ShoppingBag size={13} /> Add to Cart
+                <ShoppingBag size={13} /> {quickAddLabel}
               </button>
             )}
           </div>
@@ -256,7 +271,7 @@ export default function ProductCard({ product, userId, index = 99 }: { product: 
           <div className="p-3 pb-2">
             <p className="text-xs tracking-widest uppercase mb-1 product-card-fabric"
               style={{ color: 'var(--text-secondary)', fontSize: '10px' }}>
-              {product.fabric}{product.originRegion ? ` · ${product.originRegion}` : ''}
+              {productSubtitle(product)}
             </p>
             <p className="font-light leading-snug mb-2 transition-colors product-card-name" style={{ color: 'var(--text-primary)', fontFamily: 'var(--font-heading)', fontSize: '15px', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}
               onMouseEnter={e => ((e.currentTarget as HTMLElement).style.color = 'var(--crimson)')}
@@ -264,8 +279,8 @@ export default function ProductCard({ product, userId, index = 99 }: { product: 
               {product.name}
             </p>
 
-            {/* Colour swatches — Myntra/Ajio style */}
-            {product.variants && product.variants.length > 1 &&
+            {/* Colour swatches — Myntra/Ajio style (not for sizes) */}
+            {SHOP_PROFILE.optionKind === 'colour' && product.variants && product.variants.length > 1 &&
              !(product.variants.length === 1 && product.variants[0].colour === 'Single Piece') && (
               <div className="flex items-center gap-1.5 mb-2 flex-wrap" onClick={e => e.preventDefault()}>
                 {product.variants.slice(0, 5).map((v, i) => (
@@ -332,7 +347,7 @@ export default function ProductCard({ product, userId, index = 99 }: { product: 
                   className="md:hidden flex-shrink-0 flex items-center justify-center rounded"
                   style={{ width: 32, height: 32, background: 'var(--crimson)', color: 'white', border: 'none' }}
                   onClick={handleAddToCart}
-                  aria-label="Add to cart">
+                  aria-label={quickAddLabel}>
                   <ShoppingBag size={14} />
                 </button>
               )}

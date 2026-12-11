@@ -2,6 +2,10 @@ import { NextResponse } from 'next/server'
 import Razorpay from 'razorpay'
 import { createClient } from '@supabase/supabase-js'
 import { getCfg } from '@/lib/get-config'
+import { enquiryLimit } from '@/lib/shop-text'
+
+/** Thrown when the cart is above the shop's online limit (orders taken on WhatsApp) */
+class AboveLimit extends Error {}
 
 async function getServerTotal(userId: string): Promise<number | null> {
   try {
@@ -18,9 +22,10 @@ async function getServerTotal(userId: string): Promise<number | null> {
 
     const { data: configRows } = await supabase
       .from('site_config').select('key, value')
-      .in('key', ['default_shipping_charge', 'free_shipping_above'])
+      .in('key', ['default_shipping_charge', 'free_shipping_above', 'enquiry_above_amount'])
     const cfg: Record<string, number> = {}
     configRows?.forEach((r: any) => { cfg[r.key] = Number(r.value) })
+    const limit = enquiryLimit({ enquiry_above_amount: String(cfg.enquiry_above_amount ?? '') })
     const shippingCharge = cfg.default_shipping_charge ?? 99
     const freeShippingAbove = cfg.free_shipping_above ?? 2500
 
@@ -30,9 +35,13 @@ async function getServerTotal(userId: string): Promise<number | null> {
       subtotal += price * item.quantity
       gstTotal += Math.round(price * item.quantity * ((item.gst_rate ?? 5) / 100))
     }
+    if (limit > 0 && subtotal > limit) throw new AboveLimit()
     const shipping = subtotal >= freeShippingAbove ? 0 : shippingCharge
     return Math.max(0, subtotal + shipping + gstTotal)
-  } catch { return null }
+  } catch (e) {
+    if (e instanceof AboveLimit) throw e
+    return null
+  }
 }
 
 export async function POST(request: Request) {
@@ -59,7 +68,11 @@ export async function POST(request: Request) {
 
     const razorpay = new Razorpay({ key_id: keyId, key_secret: keySecret })
 
-    const serverTotal = await getServerTotal(user.id)
+    let serverTotal: number | null
+    try { serverTotal = await getServerTotal(user.id) }
+    catch {
+      return NextResponse.json({ error: 'This order is above the online limit. Please order on WhatsApp from your cart.' }, { status: 400 })
+    }
     let amountToCharge: number
 
     if (serverTotal !== null) {

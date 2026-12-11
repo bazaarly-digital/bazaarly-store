@@ -385,7 +385,8 @@ $$;
 Run the whole of [`supabase/schema-additions.sql`](supabase/schema-additions.sql) in Supabase → SQL Editor.
 It creates the tables step 1a leaves out (weavers, fabric guides, lookbook photos,
 occasions, flash sales, flash sale products, swipe-catalogue sessions) and adds the
-columns the app needs on existing tables. It is safe to run again and never deletes data,
+columns the app needs on existing tables, including the jewellery product details
+(metal, purity, weights, stones, making charges, HUID). It is safe to run again and never deletes data,
 so also run it on any older database that was set up from an earlier copy of this guide.
 
 ### 1d — Lock down database access (required)
@@ -604,6 +605,26 @@ leave empty to hide it (hidden pages return "not found" and drop out of the foot
 | `page_weavers_enabled` | Our Weavers | Saree / handloom shops |
 | `page_fabric_guide_enabled` | Fabric Guide (and the "full guide" link on product pages) | Saree / textile shops |
 | `page_lookbook_enabled` | Lookbook | Any shop with styled photos |
+
+### Jewellery shops (`NEXT_PUBLIC_SHOP_TYPE=jewellery`)
+
+What changes for a jewellery shop:
+- **Products** have Metal, Purity, Gross weight, Net weight, Stone details, Making
+  charges and HUID instead of fabric / weave / origin. These show in the product page's
+  "Product Details" box.
+- **Options are sizes** (bangle and ring sizes) shown as buttons, not colour swatches.
+  A piece with no sizes is saved as "Single Piece" and shows no size picker. With several
+  sizes the customer must pick one before adding to cart.
+- **GST** for new products starts at 3% (can be changed per product). Leave
+  "Default GST Rate" empty in Store Settings, or set it to `3` — the cart and checkout
+  use it.
+- **Shop filter** shows metals instead of fabrics. The list is in Config → Store
+  Settings → **Metal Types** (default: Gold, Silver, Platinum, Rose Gold, White Gold).
+- **Online limit:** Config → Store Settings → **Online orders up to (₹)**
+  (`enquiry_above_amount`). Pieces priced above it show "Enquire on WhatsApp" and
+  "Book a Store Visit" instead of Add to Cart, and a cart above it is ordered on
+  WhatsApp instead of checkout. Leave empty for no limit. Needs the WhatsApp number set.
+- The Weavers and Fabric Guide menu items are hidden in the admin.
 
 ---
 

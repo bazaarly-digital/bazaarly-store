@@ -9,6 +9,7 @@ import RecentlyViewed from '@/components/product/RecentlyViewed'
 import type { SiteConfig, Category, Product, Banner, BannerSlide } from '@/types'
 import { useShopText } from '@/components/ShopTextProvider'
 import { withName } from '@/lib/shop-text'
+import { SHOP_PROFILE } from '@/lib/shop-text'
 
 const fadeUp = { hidden: { opacity: 0, y: 40 }, visible: { opacity: 1, y: 0, transition: { duration: 0.7, ease: 'easeOut' } } }
 const stagger = { hidden: {}, visible: { transition: { staggerChildren: 0.12 } } }
@@ -422,7 +423,7 @@ export default function HomepageClient({ config, categories, featured, bestselle
                             onLoad={e => { (e.currentTarget as HTMLImageElement).style.opacity = '1' }} />
                         </>
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center"><span className="text-4xl">🥻</span></div>
+                        <div className="w-full h-full flex items-center justify-center"><span className="text-4xl">{SHOP_PROFILE.itemEmoji}</span></div>
                       )}
                       <div className="absolute inset-0 transition-all duration-300 group-hover:bg-black/10"
                         style={{ background: 'linear-gradient(to top, rgba(139,26,43,0.65) 0%, transparent 55%)' }} />
@@ -466,7 +467,7 @@ export default function HomepageClient({ config, categories, featured, bestselle
                     ) : (
                       <div className="w-full h-full flex flex-col items-center justify-center"
                         style={{ background: 'linear-gradient(135deg, var(--cream) 0%, var(--cream-dark) 100%)' }}>
-                        <span className="text-5xl mb-2">🥻</span>
+                        <span className="text-5xl mb-2">{SHOP_PROFILE.itemEmoji}</span>
                       </div>
                     )}
                     <div className="absolute inset-0 transition-all duration-300 group-hover:bg-black/20"

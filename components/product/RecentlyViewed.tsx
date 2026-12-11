@@ -4,6 +4,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { formatPrice, getEffectivePrice } from '@/lib/utils'
 import type { Product } from '@/types'
+import { SHOP_PROFILE } from '@/lib/shop-text'
 
 const STORAGE_KEY = 'skss_recently_viewed'
 const MAX_ITEMS = 6
@@ -62,7 +63,7 @@ export default function RecentlyViewed({ currentProductId }: { currentProductId?
                       sizes="(max-width: 768px) 50vw, 16vw"
                     />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-3xl">🥻</div>
+                    <div className="w-full h-full flex items-center justify-center text-3xl">{SHOP_PROFILE.itemEmoji}</div>
                   )}
                 </div>
                 <div className="p-2">

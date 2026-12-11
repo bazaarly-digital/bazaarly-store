@@ -7,6 +7,7 @@ import { Package, MapPin, CreditCard, ArrowLeft, RotateCcw } from 'lucide-react'
 import Link from 'next/link'
 import Breadcrumb from '@/components/layout/Breadcrumb'
 import { useShopText } from '@/components/ShopTextProvider'
+import { SHOP_PROFILE } from '@/lib/shop-text'
 
 export default function OrderDetailPage() {
   const shopText = useShopText()
@@ -395,12 +396,12 @@ export default function OrderDetailPage() {
                       className="w-14 object-cover rounded flex-shrink-0" style={{ height: 64 }} />
                   ) : (
                     <div className="w-14 flex items-center justify-center rounded flex-shrink-0 text-2xl"
-                      style={{ height: 64, background: 'var(--cream)' }}>🥻</div>
+                      style={{ height: 64, background: 'var(--cream)' }}>{SHOP_PROFILE.itemEmoji}</div>
                   )}
                   <div>
                     <p className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>{item.product_name}</p>
                     <p className="text-xs mt-0.5" style={{ color: 'var(--text-secondary)' }}>
-                      {item.colour} · Qty: {item.quantity}
+                      {item.colour && item.colour !== 'Single Piece' ? `${SHOP_PROFILE.optionKind === 'size' ? 'Size ' : ''}${item.colour} · ` : ''}Qty: {item.quantity}
                     </p>
                   </div>
                 </div>

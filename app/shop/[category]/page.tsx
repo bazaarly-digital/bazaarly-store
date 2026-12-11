@@ -15,7 +15,8 @@ export const revalidate = 0
 
 import { SITE_URL } from '@/lib/site'
 import { loadShopText } from '@/lib/shop-text-server'
-const DEFAULT_FABRICS = ['Silk','Cotton','Georgette','Chiffon','Linen','Organza','Net','Crepe','Tussar','Chanderi']
+import { SHOP_PROFILE, materialList } from '@/lib/shop-text'
+import { mapJewelleryFields } from '@/lib/product-details'
 
 export async function generateMetadata({ params }: { params: { category: string } }): Promise<Metadata> {
   try {
@@ -53,16 +54,17 @@ function mapProduct(r: any): Product {
   return {
     id: r.id, name: r.name, slug: r.slug, description: r.description || '',
     fabric: r.fabric || '', weaveType: r.weave_type || '', originRegion: r.origin_region || '',
-    occasion: r.occasion || [], careInstructions: r.care_instructions || 'Dry clean only',
+    occasion: r.occasion || [], careInstructions: r.care_instructions || SHOP_PROFILE.defaultCare,
     blouseIncluded: r.blouse_included || false, length: r.length || 5.5, weightGrams: r.weight_grams || 0,
     category: r.categories?.slug || '', categorySlug: r.categories?.slug || '', categoryName: r.categories?.name || '',
     originalPrice: r.original_price, salePrice: r.sale_price || null,
     discountPercent: r.discount_percent || null, saleStartDate: r.sale_start_date || null, saleEndDate: r.sale_end_date || null,
-    gstRate: r.gst_rate || 5, images, variants, totalStock, isOutOfStock: totalStock === 0,
+    gstRate: r.gst_rate || SHOP_PROFILE.defaultGstRate, images, variants, totalStock, isOutOfStock: totalStock === 0,
     isNew: new Date(r.created_at) > new Date(Date.now() - 30 * 86400000),
     isFeatured: r.is_featured || false, isBestseller: r.is_bestseller || false,
     customFields: r.custom_fields || {}, averageRating: r.average_rating || 0, reviewCount: r.review_count || 0,
     createdAt: r.created_at, updatedAt: r.updated_at, videoUrl: r.video_url || null,
+    ...mapJewelleryFields(r),
   }
 }
 
@@ -75,7 +77,7 @@ export default async function CategoryPage({ params, searchParams }: { params: {
     .eq('slug', params.category).eq('is_active', true).single()
   if (catError || !cat) notFound()
 
-  // Step 2 — parallel: config + all categories + fabrics + products (using category_id directly)
+  // Step 2 — parallel: config + all categories + materials (fabrics or metals) + products (using category_id directly)
   const PAGE_SIZE = 16
   const currentPage = Math.max(1, parseInt(searchParams?.page || '1', 10))
   const offset = (currentPage - 1) * PAGE_SIZE
@@ -89,7 +91,8 @@ export default async function CategoryPage({ params, searchParams }: { params: {
     .eq('is_active', true)
     .eq('category_id', cat.id)   // use id directly — no extra category lookup
 
-  if (searchParams?.fabrics) productQuery = productQuery.in('fabric', String(searchParams.fabrics).split(','))
+  // "fabrics" in the web address = the material filter (fabric, or metal for jewellery)
+  if (searchParams?.fabrics) productQuery = productQuery.in(SHOP_PROFILE.materialColumn, String(searchParams.fabrics).split(','))
   if (searchParams?.priceMin) productQuery = productQuery.gte('original_price', Number(searchParams.priceMin))
   if (searchParams?.priceMax) productQuery = productQuery.lte('original_price', Number(searchParams.priceMax))
 
@@ -104,7 +107,7 @@ export default async function CategoryPage({ params, searchParams }: { params: {
   const [configResult, categoriesResult, fabricsResult, productsResult] = await Promise.all([
     supabase.from('site_config').select('key, value'),
     supabase.from('categories').select('id,name,slug,description,image_url,is_active,display_order').eq('is_active', true).order('display_order'),
-    supabase.from('site_config').select('value').eq('key', 'fabric_types').maybeSingle(),
+    supabase.from('site_config').select('value').eq('key', SHOP_PROFILE.materialConfigKey).maybeSingle(),
     productQuery,
   ])
 
@@ -116,8 +119,7 @@ export default async function CategoryPage({ params, searchParams }: { params: {
     imageUrl: r.image_url || '', isActive: r.is_active, displayOrder: r.display_order,
   }))
 
-  let fabrics = DEFAULT_FABRICS
-  try { if (fabricsResult.data?.value) fabrics = JSON.parse(fabricsResult.data.value) } catch {}
+  const fabrics = materialList(fabricsResult.data?.value)
 
   const products = (productsResult.data || []).map(mapProduct)
   const totalProducts = productsResult.count ?? 0

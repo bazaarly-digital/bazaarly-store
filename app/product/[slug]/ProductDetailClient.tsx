@@ -3,7 +3,7 @@ import { useState, useEffect, useCallback, memo, useRef } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Heart, ShoppingBag, Star, ChevronDown, ChevronUp, MapPin, RotateCcw, Shield, Truck, Share2, Check, Play, Info } from 'lucide-react'
+import { Heart, ShoppingBag, Star, ChevronDown, ChevronUp, MapPin, RotateCcw, Shield, Truck, Share2, Check, Play, Info, MessageCircle, Calendar } from 'lucide-react'
 import ProductCard from '@/components/product/ProductCard'
 import RecentlyViewed, { recordRecentlyViewed } from '@/components/product/RecentlyViewed'
 import { formatPrice, getEffectivePrice } from '@/lib/utils'
@@ -14,8 +14,10 @@ import FabricInfoLoader from '@/components/product/FabricInfoLoader'
 import Breadcrumb from '@/components/layout/Breadcrumb'
 import type { Product, ProductVariant, Review, SiteConfig } from '@/types'
 import toast from 'react-hot-toast'
-import { OPTIONAL_PAGES, isPageOn } from '@/lib/site'
+import { OPTIONAL_PAGES, isPageOn, whatsappLink } from '@/lib/site'
 import { useShopText } from '@/components/ShopTextProvider'
+import { SHOP_PROFILE, SHOP_TYPE } from '@/lib/shop-text'
+import { productDetails, productSubtitle } from '@/lib/product-details'
 
 // ── ZoomImage ────────────────────────────────────────────────────────────────
 // Memoised to prevent full re-render on every mousemove.
@@ -120,7 +122,7 @@ const ZoomImage = memo(function ZoomImage({
         </div>
       ) : (
         <div className="w-full h-full flex flex-col items-center justify-center" style={{ background: 'var(--cream)' }}>
-          <span className="text-6xl">🥻</span>
+          <span className="text-6xl">{SHOP_PROFILE.itemEmoji}</span>
           <p className="text-sm mt-4 text-center px-8" style={{ fontFamily: 'var(--font-heading)', color: 'var(--text-secondary)' }}>{alt}</p>
         </div>
       )}
@@ -161,7 +163,11 @@ export default function ProductDetailClient({ product, reviews, relatedProducts,
   product: Product; reviews: Review[]; relatedProducts: Product[]; config: SiteConfig; userId?: string
 }) {
   const shopText = useShopText()
-  const [selectedVariant, setSelectedVariant] = useState<ProductVariant>(product.variants[0])
+  // Options are colours or sizes (by business type). With several sizes the
+  // customer must pick one: nothing is pre-selected.
+  const optionWord = SHOP_PROFILE.optionLabel.toLowerCase()
+  const mustChooseOption = SHOP_PROFILE.optionKind === 'size' && product.variants.length > 1
+  const [selectedVariant, setSelectedVariant] = useState<ProductVariant | undefined>(mustChooseOption ? undefined : product.variants[0])
   const [activeImage, setActiveImage] = useState(0)
   const [showVideo, setShowVideo] = useState(false)
   const [pincode, setPincode] = useState('')
@@ -276,6 +282,23 @@ export default function ProductDetailClient({ product, reviews, relatedProducts,
     ? Math.round(((product.originalPrice - effectivePrice) / product.originalPrice) * 100)
     : 0
   const savingsAmount = product.originalPrice - effectivePrice
+
+  // Above the shop's online limit: no cart, enquire on WhatsApp or book a store visit instead
+  const aboveLimit = shopText.enquiryAbove > 0 && effectivePrice > shopText.enquiryAbove
+  const openWhatsApp = (kind: 'enquire' | 'visit') => {
+    const url = window.location.href.split('?')[0]
+    const option = selectedVariant && mustChooseOption ? ` (${SHOP_PROFILE.optionLabel}: ${selectedVariant.colour})` : ''
+    const text = kind === 'visit'
+      ? `Hello! I would like to book a store visit to see ${product.name}${option}. Which day and time would suit you?\n${url}`
+      : `Hello! I am interested in ${product.name}${option} (${formatPrice(effectivePrice)}). Please share more details.\n${url}`
+    const link = whatsappLink(config.whatsapp_number, text)
+    if (link) window.open(link, '_blank', 'noopener,noreferrer')
+    else window.location.href = '/contact'
+  }
+  const cartButtonLabel = (added: React.ReactNode, add: React.ReactNode) =>
+    !selectedVariant
+      ? (mustChooseOption ? `Select a ${SHOP_PROFILE.optionLabel}` : 'Out of Stock')
+      : selectedVariant.stock === 0 ? 'Out of Stock' : addedToCart ? added : add
 
   // When a colour variant is selected, show its image if it has one.
   // Check if the variant image exists in product.images — if yes, jump to that index.
@@ -479,7 +502,7 @@ export default function ProductDetailClient({ product, reviews, relatedProducts,
                 <button type="button" key={img.id} onClick={() => { setActiveImage(i); setVariantImageOverride(null); setShowVideo(false) }}
                   className="relative flex-shrink-0 border-2 overflow-hidden transition-all pdp-thumb"
                   style={{ width: 60, height: 72, borderRadius: 2, borderColor: !showVideo && activeImage === i && !variantImageOverride ? 'var(--crimson)' : 'var(--border)', background: 'var(--cream)' }}>
-                  {img.url ? <Image src={img.url} alt={img.altText} fill className="object-cover" /> : <div className="w-full h-full flex items-center justify-center text-lg">🥻</div>}
+                  {img.url ? <Image src={img.url} alt={img.altText} fill className="object-cover" /> : <div className="w-full h-full flex items-center justify-center text-lg">{SHOP_PROFILE.itemEmoji}</div>}
                 </button>
               ))}
               {product.videoUrl && (
@@ -512,7 +535,10 @@ export default function ProductDetailClient({ product, reviews, relatedProducts,
         <div className="lg:w-1/2 pdp-info-col">
           <div className="flex items-start justify-between gap-4 mb-2">
             <div className="flex items-center gap-1.5">
-              <p className="text-xs tracking-widest uppercase" style={{ color: 'var(--gold)' }}>{product.fabric}{product.weaveType ? ` · ${product.weaveType}` : ''}{product.originRegion ? ` · ${product.originRegion}` : ''}</p>
+              <p className="text-xs tracking-widest uppercase" style={{ color: 'var(--gold)' }}>{SHOP_PROFILE.materialColumn === 'fabric'
+                ? <>{product.fabric}{product.weaveType ? ` · ${product.weaveType}` : ''}{product.originRegion ? ` · ${product.originRegion}` : ''}</>
+                : productSubtitle(product)}</p>
+              {SHOP_PROFILE.materialColumn === 'fabric' && (
               <button type="button" onClick={() => setFabricModalOpen(true)}
                 className="flex-shrink-0 transition-colors"
                 aria-label={`Learn about ${product.fabric}`}
@@ -521,6 +547,7 @@ export default function ProductDetailClient({ product, reviews, relatedProducts,
                 onMouseLeave={e => ((e.currentTarget as HTMLElement).style.opacity = '0.7')}>
                 <Info size={12} />
               </button>
+              )}
             </div>
 
             {/* Fabric info quick modal */}
@@ -620,21 +647,48 @@ export default function ProductDetailClient({ product, reviews, relatedProducts,
             Inclusive of GST ({product.gstRate}% = {formatPrice(gstAmount)})
           </p>
           {/* EMI hint — shown for products ₹3,000+ */}
-          {effectivePrice >= 3000 && (
+          {effectivePrice >= 3000 && !aboveLimit && (
             <p className="text-xs font-medium mb-6 mt-1 flex items-center gap-1.5"
               style={{ color: '#1D4ED8', fontFamily: 'var(--font-body)' }}>
               <span>💳</span>
               EMI available from ₹{Math.ceil(effectivePrice / 6).toLocaleString('en-IN')}/month — at checkout via Razorpay
             </p>
           )}
-          {effectivePrice < 3000 && <div className="mb-6" />}
+          {(effectivePrice < 3000 || aboveLimit) && <div className="mb-6" />}
 
-          {/* Colours — Myntra-style image thumbnails. Hidden for single piece products. */}
+          {/* Options: colours as Myntra-style image thumbnails, or sizes as buttons.
+              Hidden for single piece products. */}
           {product.variants.length > 0 && !(product.variants.length === 1 && product.variants[0].colour === 'Single Piece') && (
             <div className="mb-6">
               <p className="text-xs font-medium tracking-wide uppercase mb-3" style={{ color: 'var(--text-primary)' }}>
-                Colour: <span style={{ color: 'var(--crimson)' }}>{selectedVariant?.colour}</span>
+                {SHOP_PROFILE.optionLabel}: <span style={{ color: 'var(--crimson)' }}>{selectedVariant?.colour || 'Please select'}</span>
               </p>
+              {SHOP_PROFILE.optionKind === 'size' ? (
+              <div className="flex gap-2 flex-wrap">
+                {product.variants.map(v => {
+                  const on = selectedVariant?.id === v.id
+                  return (
+                    <button
+                      key={v.id}
+                      type="button"
+                      onClick={() => handleVariantSelect(v)}
+                      disabled={v.stock === 0}
+                      aria-pressed={on}
+                      aria-label={`Select ${optionWord}: ${v.colour}${v.stock === 0 ? ' (out of stock)' : ''}`}
+                      className="border text-sm transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:line-through"
+                      style={{
+                        minWidth: 48, height: 40, padding: '0 12px',
+                        borderColor: on ? 'var(--crimson)' : 'var(--border)',
+                        background: on ? 'var(--crimson)' : 'white',
+                        color: on ? 'white' : 'var(--text-primary)',
+                      }}
+                    >
+                      {v.colour}
+                    </button>
+                  )
+                })}
+              </div>
+              ) : (
               <div className="flex gap-2 flex-wrap">
                 {product.variants.map(v => (
                   <button
@@ -673,7 +727,8 @@ export default function ProductDetailClient({ product, reviews, relatedProducts,
                   </button>
                 ))}
               </div>
-              {selectedVariant?.stock > 0 && selectedVariant?.stock <= 5 && (
+              )}
+              {selectedVariant && selectedVariant.stock > 0 && selectedVariant.stock <= 5 && (
                 <div className="mt-2 space-y-1">
                   <p className="text-xs font-medium flex items-center gap-1.5" style={{ color: '#D97706' }}>
                     <span style={{ display: 'inline-block', width: 6, height: 6, borderRadius: '50%', background: '#D97706', flexShrink: 0 }} />
@@ -685,9 +740,9 @@ export default function ProductDetailClient({ product, reviews, relatedProducts,
                   </p>
                 </div>
               )}
-              {selectedVariant?.stock === 0 && (
+              {selectedVariant && selectedVariant.stock === 0 && (
                 <div className="mt-3 p-3 border rounded" style={{ borderColor: 'var(--crimson)', background: '#FFF5F5' }}>
-                  <p className="text-xs font-medium mb-2" style={{ color: 'var(--crimson)' }}>This colour is currently out of stock</p>
+                  <p className="text-xs font-medium mb-2" style={{ color: 'var(--crimson)' }}>This {optionWord} is currently out of stock</p>
                   {!notifySubmitted ? (
                     <div className="flex gap-2">
                       <input
@@ -707,7 +762,7 @@ export default function ProductDetailClient({ product, reviews, relatedProducts,
                     </div>
                   ) : (
                     <p className="text-xs" style={{ color: '#15803D' }}>
-                      ✓ We'll email you when this colour is back in stock!
+                      ✓ We'll email you when this {optionWord} is back in stock!
                     </p>
                   )}
                 </div>
@@ -715,6 +770,7 @@ export default function ProductDetailClient({ product, reviews, relatedProducts,
             </div>
           )}
 
+          {!aboveLimit && (
           <div className="flex items-center gap-3 mb-6 flex-wrap">
             <p className="text-xs font-medium tracking-wide uppercase flex-shrink-0" style={{ color: 'var(--text-primary)' }}>Quantity</p>
             <div className="flex items-center border" style={{ borderColor: 'var(--border)' }}>
@@ -723,6 +779,7 @@ export default function ProductDetailClient({ product, reviews, relatedProducts,
               <button type="button" onClick={() => setQty(Math.min(selectedVariant?.stock || 1, qty + 1))} className="w-9 h-9 flex items-center justify-center text-lg" style={{ color: 'var(--text-primary)' }}>+</button>
             </div>
           </div>
+          )}
 
           <div className="mb-6 p-4 border" style={{ borderColor: 'var(--border)', background: 'var(--cream)' }}>
             <div className="flex items-center gap-2 mb-2">
@@ -746,19 +803,39 @@ export default function ProductDetailClient({ product, reviews, relatedProducts,
             </AnimatePresence>
           </div>
 
+          {aboveLimit ? (
+          <div className="mb-6 p-4 border" style={{ borderColor: 'var(--gold)', background: 'var(--cream)' }}>
+            <p className="text-sm font-medium mb-1" style={{ color: 'var(--text-primary)', fontFamily: 'var(--font-heading)' }}>Available on enquiry</p>
+            <p className="text-xs mb-3" style={{ color: 'var(--text-secondary)' }}>
+              For {shopText.itemPlural} above {formatPrice(shopText.enquiryAbove)}, we take orders personally. Message us on WhatsApp, or book a visit to see it in our store.
+            </p>
+            <div className="flex gap-3 flex-wrap">
+              <button type="button" className="btn-primary flex-1 justify-center btn-tap" style={{ minWidth: 170 }} onClick={() => openWhatsApp('enquire')}>
+                <MessageCircle size={14} /> Enquire on WhatsApp
+              </button>
+              <button type="button" className="btn-outline flex-1 justify-center btn-tap" style={{ minWidth: 170 }} onClick={() => openWhatsApp('visit')}>
+                <Calendar size={14} /> Book a Store Visit
+              </button>
+              <button type="button" className="btn-outline px-4 btn-tap" onClick={handleWishlist} aria-label="Add to wishlist">
+                <Heart size={16} fill={wishlisted ? 'var(--crimson)' : 'none'} stroke={wishlisted ? 'var(--crimson)' : 'currentColor'} style={{ color: wishlisted ? 'var(--crimson)' : 'inherit' }} />
+              </button>
+            </div>
+          </div>
+          ) : (
           <div className="flex gap-3 mb-6">
             {/* FIX: CSS :active scale instead of motion.button whileTap */}
             <button type="button" className="btn-primary flex-1 justify-center btn-tap" onClick={handleAddToCart}
               disabled={!selectedVariant || selectedVariant.stock === 0} style={{ opacity: !selectedVariant || selectedVariant.stock === 0 ? 0.5 : 1 }}>
-              {!selectedVariant || selectedVariant.stock === 0 ? 'Out of Stock' : addedToCart ? <><Check size={14} /> Added!</> : <><ShoppingBag size={14} /> Add to Cart</>}
+              {cartButtonLabel(<><Check size={14} /> Added!</>, <><ShoppingBag size={14} /> Add to Cart</>)}
             </button>
             <button type="button" className="btn-outline px-4 btn-tap" onClick={handleWishlist}>
               <Heart size={16} fill={wishlisted ? 'var(--crimson)' : 'none'} stroke={wishlisted ? 'var(--crimson)' : 'currentColor'} style={{ color: wishlisted ? 'var(--crimson)' : 'inherit' }} />
             </button>
           </div>
+          )}
 
           <div className="grid grid-cols-3 gap-1.5 mb-6 trust-badges-grid">
-            {[{ icon: <Truck size={16} />, text: `Free Shipping above ₹${Number(config.free_shipping_above).toLocaleString('en-IN')}` }, { icon: <RotateCcw size={16} />, text: `${config.return_window_days}-Day Returns` }, { icon: <Shield size={16} />, text: '100% Authentic' }].map((b, i) => (
+            {[{ icon: <Truck size={16} />, text: `Free Shipping above ₹${Number(config.free_shipping_above).toLocaleString('en-IN')}` }, { icon: <RotateCcw size={16} />, text: `${config.return_window_days}-Day Returns` }, { icon: <Shield size={16} />, text: SHOP_TYPE === 'jewellery' ? shopText.authenticShort : '100% Authentic' }].map((b, i) => (
               <div key={i} className="flex flex-col items-center gap-1 p-3 text-center border" style={{ borderColor: 'var(--border)' }}>
                 <span style={{ color: 'var(--crimson)' }}>{b.icon}</span>
                 <span className="text-xs leading-tight" style={{ color: 'var(--text-secondary)', fontSize: '10px' }}>{b.text}</span>
@@ -769,7 +846,7 @@ export default function ProductDetailClient({ product, reviews, relatedProducts,
           <div>
             <Accordion id="details" title="Product Details" openSection={openSection} setOpenSection={setOpenSection}>
               <div className="grid grid-cols-2 gap-x-4 gap-y-1.5">
-                {[['Fabric', product.fabric], ['Weave Type', product.weaveType], ['Origin', product.originRegion], ['Length', `${product.length} meters`], ['Weight', product.weightGrams ? `${product.weightGrams}g` : ''], ['Blouse Piece', product.blouseIncluded ? 'Included' : 'Not Included'], ['Occasion', product.occasion.join(', ')], ...Object.entries(product.customFields)].filter(([,v]) => v).map(([k,v]) => (
+                {productDetails(product).map(([k,v]) => (
                   <><span key={`k-${k}`} style={{ color: 'var(--text-secondary)' }}>{k}</span><span key={`v-${k}`} style={{ color: 'var(--text-primary)' }}>{v}</span></>
                 ))}
               </div>
@@ -851,13 +928,23 @@ export default function ProductDetailClient({ product, reviews, relatedProducts,
             {formatPrice(effectivePrice)}
           </p>
         </div>
+        {aboveLimit ? (
+        <button
+          type="button"
+          onClick={() => openWhatsApp('enquire')}
+          className="btn-primary flex-shrink-0"
+          style={{ padding: '10px 20px', fontSize: 11 }}>
+          Enquire
+        </button>
+        ) : (
         <button
           onClick={handleAddToCart}
           disabled={!selectedVariant || selectedVariant.stock === 0}
           className="btn-primary flex-shrink-0"
           style={{ padding: '10px 20px', fontSize: 11 }}>
-          {!selectedVariant || selectedVariant.stock === 0 ? 'Out of Stock' : addedToCart ? '✓ Added!' : 'Add to Cart'}
+          {cartButtonLabel('✓ Added!', 'Add to Cart')}
         </button>
+        )}
       </div>
 
       {relatedProducts.length > 0 && (

@@ -9,6 +9,9 @@ import { createClient } from '@/lib/supabase/client'
 import { formatPrice } from '@/lib/utils'
 import toast from 'react-hot-toast'
 import { useShopText } from '@/components/ShopTextProvider'
+import { SHOP_PROFILE } from '@/lib/shop-text'
+import { whatsappLink } from '@/lib/site'
+import { MessageCircle } from 'lucide-react'
 
 export default function CartPage() {
   const shopText = useShopText()
@@ -21,7 +24,8 @@ export default function CartPage() {
   const [updatingId, setUpdatingId] = useState<string | null>(null)
   const [freeShippingThreshold, setFreeShippingThreshold] = useState(1999)
   const [shippingCharge, setShippingCharge] = useState(99)
-  const [gstRate, setGstRate] = useState(5)
+  const [gstRate, setGstRate] = useState(SHOP_PROFILE.defaultGstRate)
+  const [whatsappNumber, setWhatsappNumber] = useState('')
 
   useEffect(() => {
     const supabase = createClient()
@@ -46,13 +50,14 @@ export default function CartPage() {
     }
     supabase.from('site_config')
       .select('key, value')
-      .in('key', ['free_shipping_above', 'default_shipping_charge', 'default_gst_rate'])
+      .in('key', ['free_shipping_above', 'default_shipping_charge', 'default_gst_rate', 'whatsapp_number'])
       .then(({ data }) => {
         if (!data) return
         data.forEach((r: any) => {
           if (r.key === 'free_shipping_above') setFreeShippingThreshold(Number(r.value) || 1999)
           if (r.key === 'default_shipping_charge') setShippingCharge(Number(r.value) || 99)
-          if (r.key === 'default_gst_rate') setGstRate(Number(r.value) || 5)
+          if (r.key === 'default_gst_rate') setGstRate(Number(r.value) || SHOP_PROFILE.defaultGstRate)
+          if (r.key === 'whatsapp_number') setWhatsappNumber(r.value || '')
         })
       })
   }, [])
@@ -104,6 +109,16 @@ export default function CartPage() {
   // FIX: cap coupon discount at subtotal (flat coupon > subtotal makes total negative)
   const effectiveDiscount = Math.min(couponDiscount, subtotal)
   const total = Math.max(0, subtotal - effectiveDiscount + shipping + gst)
+
+  // Above the shop's online limit: no online checkout, order on WhatsApp instead
+  const aboveLimit = shopText.enquiryAbove > 0 && subtotal > shopText.enquiryAbove
+  const orderOnWhatsApp = () => {
+    const lines = items.map(i => `• ${i.productName}${i.colour && i.colour !== 'Single Piece' ? ` (${SHOP_PROFILE.optionLabel}: ${i.colour})` : ''} × ${i.quantity}`)
+    const text = `Hello! I would like to order:\n${lines.join('\n')}\nTotal: ${formatPrice(subtotal)}`
+    const link = whatsappLink(whatsappNumber, text)
+    if (link) window.open(link, '_blank', 'noopener,noreferrer')
+    else window.location.href = '/contact'
+  }
   const totalItems = items.reduce((s, i) => s + i.quantity, 0)
 
   if (items.length === 0) return (
@@ -150,12 +165,14 @@ export default function CartPage() {
                       {item.productImage ? (
                         <Image src={item.productImage} alt={item.productName} width={96} height={128} sizes="96px" className="w-full h-full object-cover" />
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center" style={{ background: item.colourHex, opacity: 0.4 }}><span className="text-3xl">🥻</span></div>
+                        <div className="w-full h-full flex items-center justify-center" style={{ background: item.colourHex, opacity: 0.4 }}><span className="text-3xl">{SHOP_PROFILE.itemEmoji}</span></div>
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
                       <Link href={`/product/${item.productSlug}`}><h3 className="font-light mb-1 hover:underline" style={{ fontFamily: 'var(--font-heading)', fontSize: '16px' }}>{item.productName}</h3></Link>
-                      <p className="text-xs mb-1" style={{ color: 'var(--text-secondary)' }}>Colour: <span style={{ color: 'var(--text-primary)' }}>{item.colour}</span></p>
+                      {item.colour !== 'Single Piece' && (
+                        <p className="text-xs mb-1" style={{ color: 'var(--text-secondary)' }}>{SHOP_PROFILE.optionLabel}: <span style={{ color: 'var(--text-primary)' }}>{item.colour}</span></p>
+                      )}
                       {item.stock <= 3 && item.stock > 0 && (
                         <p className="text-xs mb-2 font-medium" style={{ color: '#D97706' }}>⚠ Only {item.stock} left in stock</p>
                       )}
@@ -227,9 +244,20 @@ export default function CartPage() {
                   💳 EMI from ₹{Math.ceil(total / 6).toLocaleString('en-IN')}/month available at checkout
                 </p>
               )}
+              {aboveLimit ? (
+                <div className="mt-4 p-3 border text-center" style={{ borderColor: 'var(--gold)', background: 'var(--cream)' }}>
+                  <p className="text-xs mb-3" style={{ color: 'var(--text-secondary)' }}>
+                    Orders above {formatPrice(shopText.enquiryAbove)} are taken personally. Send us your order on WhatsApp and we will confirm it with you.
+                  </p>
+                  <button type="button" onClick={orderOnWhatsApp} className="btn-primary w-full justify-center" style={{ display: 'flex' }}>
+                    <MessageCircle size={14} /> Order on WhatsApp
+                  </button>
+                </div>
+              ) : (
               <Link href="/checkout" className="btn-primary w-full justify-center mt-4" style={{ display: 'flex' }}>
                 Proceed to Checkout <ArrowRight size={14} />
               </Link>
+              )}
             </div>
           </div>
         </div>

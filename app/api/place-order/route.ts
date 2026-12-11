@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { getCfg } from '@/lib/get-config'
+import { getCfg, getCfgMap } from '@/lib/get-config'
+import { enquiryLimit } from '@/lib/shop-text'
 
 // Single server-side route that handles the complete order flow:
 // 1. Validate auth
@@ -40,6 +41,17 @@ export async function POST(request: Request) {
     } = body
 
     if (!items?.length) return NextResponse.json({ error: 'No items in order' }, { status: 400 })
+
+    // Orders above the shop's online limit are taken on WhatsApp, not here.
+    // Checked for cash on delivery only: online payments are stopped earlier
+    // (api/create-order), and a payment already made must never be turned away.
+    const limit = paymentMethod === 'cod' ? enquiryLimit(await getCfgMap()) : 0
+    if (limit > 0) {
+      const goods = (items as any[]).reduce((s, i) => s + Number(i.salePrice ?? i.originalPrice ?? 0) * Number(i.quantity || 0), 0)
+      if (goods > limit) {
+        return NextResponse.json({ error: 'This order is above the online limit. Please order on WhatsApp from your cart.' }, { status: 400 })
+      }
+    }
 
     // ── Step 1: Lock and check stock for all items atomically ──
     // Use the place_order RPC which runs inside a Postgres transaction

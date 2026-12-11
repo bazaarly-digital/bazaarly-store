@@ -57,6 +57,16 @@ alter table public.order_items add column if not exists created_at timestamptz d
 -- Products can be hidden from the swipe catalogue
 alter table public.products add column if not exists show_in_catalogue boolean default true;
 
+-- Jewellery shops: product details (empty for other shop types)
+alter table public.products add column if not exists metal text;
+alter table public.products add column if not exists purity text;
+alter table public.products add column if not exists gross_weight_g numeric(10,3);
+alter table public.products add column if not exists net_weight_g numeric(10,3);
+alter table public.products add column if not exists stone_details text;
+alter table public.products add column if not exists making_charges text;
+alter table public.products add column if not exists huid text;
+create index if not exists products_metal_idx on public.products(metal);
+
 -- ── Missing tables ─────────────────────────────────────────────────
 
 -- Optional page: Our Weavers (switch on in admin → Config)

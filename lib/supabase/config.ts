@@ -1,5 +1,7 @@
 import { createClient } from './server'
 import { cache } from 'react'
+import { mapJewelleryFields } from '@/lib/product-details'
+import { SHOP_TYPE, SHOP_PROFILE } from '@/lib/shop-text'
 import type { SiteConfig, Category, Product, ProductImage, ProductVariant, Banner, Review, Order, OrderItem, Address } from '@/types'
 
 export const getSiteConfig = cache(async (): Promise<SiteConfig> => {
@@ -34,15 +36,16 @@ function mapProduct(r: any): Product {
   return {
     id: r.id, name: r.name, slug: r.slug, description: r.description || '',
     fabric: r.fabric || '', weaveType: r.weave_type || '', originRegion: r.origin_region || '',
-    occasion: r.occasion || [], careInstructions: r.care_instructions || 'Dry clean only',
+    occasion: r.occasion || [], careInstructions: r.care_instructions || SHOP_PROFILE.defaultCare,
     blouseIncluded: r.blouse_included || false, length: r.length || 5.5, weightGrams: r.weight_grams || 0,
     category: r.categories?.slug || '', categorySlug: r.categories?.slug || '', categoryName: r.categories?.name || '',
     originalPrice: r.original_price, salePrice: r.sale_price || null,
     discountPercent: r.discount_percent || null, saleStartDate: r.sale_start_date || null, saleEndDate: r.sale_end_date || null,
-    gstRate: r.gst_rate || 5, images, variants, totalStock, isOutOfStock: totalStock === 0,
+    gstRate: r.gst_rate || SHOP_PROFILE.defaultGstRate, images, variants, totalStock, isOutOfStock: totalStock === 0,
     isNew, isFeatured: r.is_featured || false, isBestseller: r.is_bestseller || false,
     customFields: r.custom_fields || {}, averageRating: r.average_rating || 0, reviewCount: r.review_count || 0,
-    createdAt: r.created_at, updatedAt: r.updated_at, videoUrl: r.video_url || null
+    createdAt: r.created_at, updatedAt: r.updated_at, videoUrl: r.video_url || null,
+    ...mapJewelleryFields(r),
   }
 }
 
@@ -91,15 +94,17 @@ export async function getProducts(filters?: ProductFilters): Promise<{ products:
     q = q.gte('created_at', cutoff)
   }
 
-  // ── Search — name + fabric + origin (full text via ilike) ─────────────────
+  // ── Search — name + material + origin (full text via ilike) ───────────────
   if (filters?.search) {
-    const s = `%${filters.search}%`
-    q = q.or(`name.ilike.${s},fabric.ilike.${s},origin_region.ilike.${s}`)
+    const s = `%${filters.search.replace(/[,()]/g, ' ')}%`
+    q = q.or(SHOP_TYPE === 'jewellery'
+      ? `name.ilike.${s},metal.ilike.${s},purity.ilike.${s},stone_details.ilike.${s}`
+      : `name.ilike.${s},fabric.ilike.${s},origin_region.ilike.${s}`)
   }
 
-  // ── Fabric filter (OR within fabrics, AND with everything else) ───────────
+  // ── Material filter: fabric, or metal for jewellery (OR within, AND with the rest)
   if (filters?.fabrics?.length) {
-    q = q.in('fabric', filters.fabrics)
+    q = q.in(SHOP_PROFILE.materialColumn, filters.fabrics)
   }
 
   // ── Occasion filter (array overlap) ───────────────────────────────────────

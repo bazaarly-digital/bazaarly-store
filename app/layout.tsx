@@ -8,6 +8,7 @@ import { Suspense } from 'react'
 import FontLoader from '@/components/layout/FontLoader'
 import { createClient } from '@/lib/supabase/server'
 import { loadShopText } from '@/lib/shop-text-server'
+import { SHOP_PROFILE } from '@/lib/shop-text'
 import { ShopTextProvider } from '@/components/ShopTextProvider'
 
 import { SITE_URL } from '@/lib/site'
@@ -78,10 +79,11 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const DEFAULT_BRAND = {
-  color_primary: '#8B1A2B',
-  color_accent: '#C9A84C',
-  color_background: '#F5EDE3',
-  color_page_bg: '#FDFAF7',
+  // Default colours come from the business type; the shop can change them in Config
+  color_primary: SHOP_PROFILE.palette.primary,
+  color_accent: SHOP_PROFILE.palette.accent,
+  color_background: SHOP_PROFILE.palette.background,
+  color_page_bg: SHOP_PROFILE.palette.pageBg,
   font_heading: 'Cormorant Garamond',
   font_body: 'DM Sans',
   logo_url: '',
@@ -115,18 +117,18 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const bodyFont = brand.font_body.replace(/ /g, '+')
   const fontsUrl = `https://fonts.googleapis.com/css2?family=${headingFont}:ital,wght@0,300;0,400;0,600;1,300;1,400&family=${bodyFont}:wght@300;400;500&display=swap`
 
-  const primary = brand.color_primary || '#8B1A2B'
+  const primary = brand.color_primary || SHOP_PROFILE.palette.primary
   const cssVars = `
     :root {
       --crimson: ${primary};
       --crimson-dark: ${adjustColor(primary, -30)};
       --crimson-light: ${adjustColor(primary, 20)};
-      --gold: ${brand.color_accent || '#C9A84C'};
-      --gold-dark: ${adjustColor(brand.color_accent || '#C9A84C', -20)};
-      --gold-light: ${adjustColor(brand.color_accent || '#C9A84C', 15)};
-      --cream: ${brand.color_background || '#F5EDE3'};
-      --cream-dark: ${adjustColor(brand.color_background || '#F5EDE3', -15)};
-      --ivory: ${brand.color_page_bg || '#FDFAF7'};
+      --gold: ${brand.color_accent || SHOP_PROFILE.palette.accent};
+      --gold-dark: ${adjustColor(brand.color_accent || SHOP_PROFILE.palette.accent, -20)};
+      --gold-light: ${adjustColor(brand.color_accent || SHOP_PROFILE.palette.accent, 15)};
+      --cream: ${brand.color_background || SHOP_PROFILE.palette.background};
+      --cream-dark: ${adjustColor(brand.color_background || SHOP_PROFILE.palette.background, -15)};
+      --ivory: ${brand.color_page_bg || SHOP_PROFILE.palette.pageBg};
       --font-heading: '${brand.font_heading}', serif;
       --font-body: '${brand.font_body}', sans-serif;
       --text-primary: #1A1A1A;

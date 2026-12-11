@@ -60,9 +60,11 @@ export interface ShopText {
   heroHeadingItalic: string
   newsletterHeading: string
   faqs: { q: string; a: string }[]
+  /** Orders above this amount (₹) are taken by enquiry, not online. 0 = no limit. */
+  enquiryAbove: number
 }
 
-type Preset = Omit<ShopText, 'shopType' | 'Collection'>
+type Preset = Omit<ShopText, 'shopType' | 'Collection' | 'enquiryAbove'>
 
 const GENERAL_FAQS = [
   { q: 'What is your return policy?', a: 'We offer a 7-day return window for unused items in original packaging. Please contact us to initiate a return.' },
@@ -180,7 +182,7 @@ export const SHOP_TEXT_OVERRIDES: Record<string, keyof Preset> = {
 }
 
 /** All site_config keys that affect wording (to fetch them in one go). */
-export const SHOP_TEXT_KEYS = ['faq_items', ...Object.keys(SHOP_TEXT_OVERRIDES)]
+export const SHOP_TEXT_KEYS = ['faq_items', 'enquiry_above_amount', ...Object.keys(SHOP_TEXT_OVERRIDES)]
 
 export function normaliseShopType(v: string | undefined | null): ShopType {
   const t = String(v || '').trim().toLowerCase()
@@ -214,10 +216,111 @@ export function getShopText(cfg?: Record<string, string | undefined> | null): Sh
       if (Array.isArray(parsed) && parsed.length > 0) t.faqs = parsed
     }
   } catch {}
-  return { ...t, shopType, Collection: capitalise(t.collection) }
+  return { ...t, shopType, Collection: capitalise(t.collection), enquiryAbove: enquiryLimit(cfg) }
 }
 
 /** Fill in {name} in story lines */
 export function withName(text: string, name: string): string {
   return text.replace(/\{name\}/g, name)
+}
+
+// ── How products work for each business type ───────────────────────────────
+// Product options, the main material, GST and default website colours.
+
+export interface ShopProfile {
+  /** Product options: colours (photo or colour swatches) or sizes (buttons) */
+  optionKind: 'colour' | 'size'
+  /** "Colour" / "Size" */
+  optionLabel: string
+  /** "Colours" / "Sizes" */
+  optionLabelPlural: string
+  /** Size suggestions for the admin (empty for colours) */
+  optionSuggestions: string[]
+  /** Product column with the main material: used for the shop filter and product cards */
+  materialColumn: 'fabric' | 'metal'
+  /** "Fabric" / "Metal" */
+  materialLabel: string
+  /** site_config key where a shop keeps its own list of materials */
+  materialConfigKey: string
+  /** Default list of materials (when the shop has not set its own) */
+  materialDefaults: string[]
+  /** Purity suggestions for the admin (jewellery only) */
+  puritySuggestions: string[]
+  /** GST % pre-selected for a new product */
+  defaultGstRate: number
+  /** GST % choices in the admin */
+  gstRates: number[]
+  /** Care instructions pre-filled for a new product */
+  defaultCare: string
+  /** Shown where a product has no photo */
+  itemEmoji: string
+  /** Top of the price slider on the shop page (₹), and its step */
+  priceSliderMax: number
+  priceSliderStep: number
+  /** Default website colours. The shop can change them in Config → Branding. */
+  palette: { primary: string; accent: string; background: string; pageBg: string }
+}
+
+const CLASSIC_PALETTE = { primary: '#8B1A2B', accent: '#C9A84C', background: '#F5EDE3', pageBg: '#FDFAF7' }
+
+export const SHOP_PROFILES: Record<ShopType, ShopProfile> = {
+  textile: {
+    optionKind: 'colour',
+    optionLabel: 'Colour',
+    optionLabelPlural: 'Colours',
+    optionSuggestions: [],
+    materialColumn: 'fabric',
+    materialLabel: 'Fabric',
+    materialConfigKey: 'fabric_types',
+    materialDefaults: ['Silk', 'Cotton', 'Georgette', 'Chiffon', 'Linen', 'Organza', 'Net', 'Crepe', 'Tussar', 'Chanderi'],
+    puritySuggestions: [],
+    defaultGstRate: 5,
+    gstRates: [5, 12, 18],
+    defaultCare: 'Dry clean only',
+    itemEmoji: '🥻',
+    priceSliderMax: 50000,
+    priceSliderStep: 500,
+    palette: CLASSIC_PALETTE,
+  },
+  jewellery: {
+    optionKind: 'size',
+    optionLabel: 'Size',
+    optionLabelPlural: 'Sizes',
+    // Bangle sizes (inches) and ring sizes (Indian)
+    optionSuggestions: ['2.2', '2.4', '2.6', '2.8', '2.10', '6', '8', '10', '12', '14', '16', '18', '20', '22', '24'],
+    materialColumn: 'metal',
+    materialLabel: 'Metal',
+    materialConfigKey: 'metal_types',
+    materialDefaults: ['Gold', 'Silver', 'Platinum', 'Rose Gold', 'White Gold'],
+    puritySuggestions: ['24K', '22K', '18K', '14K', '925 Sterling Silver', '950 Platinum'],
+    defaultGstRate: 3,
+    gstRates: [3, 5, 18],
+    defaultCare: 'Store each piece separately in a soft pouch. Keep away from perfume, water and chemicals. Wipe with a soft dry cloth after wearing.',
+    itemEmoji: '💍',
+    priceSliderMax: 500000,
+    priceSliderStep: 5000,
+    palette: CLASSIC_PALETTE,
+  },
+}
+
+/** This shop's product settings, from its business type */
+export const SHOP_PROFILE: ShopProfile = SHOP_PROFILES[SHOP_TYPE]
+
+/** The shop's own list of materials from site_config (JSON list), or the defaults */
+export function materialList(value?: string | null): string[] {
+  try {
+    const parsed = value ? JSON.parse(value) : null
+    if (Array.isArray(parsed) && parsed.length > 0) return parsed.map(String)
+  } catch {}
+  return SHOP_PROFILE.materialDefaults
+}
+
+/**
+ * Orders above this amount (₹) are not taken online: the customer is asked to
+ * enquire on WhatsApp or visit the store. Set by the shop in site_config
+ * "enquiry_above_amount". 0 or empty = no limit.
+ */
+export function enquiryLimit(cfg?: Record<string, string | undefined> | null): number {
+  const n = Number(String(cfg?.enquiry_above_amount ?? '').replace(/[^\d.]/g, ''))
+  return Number.isFinite(n) && n > 0 ? n : 0
 }

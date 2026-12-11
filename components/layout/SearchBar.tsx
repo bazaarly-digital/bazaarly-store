@@ -6,6 +6,7 @@ import Image from 'next/image'
 import { createClient } from '@/lib/supabase/client'
 import { formatPrice } from '@/lib/utils'
 import { useShopText } from '@/components/ShopTextProvider'
+import { SHOP_PROFILE } from '@/lib/shop-text'
 
 interface SearchResult {
   id: string
@@ -51,18 +52,25 @@ export default function SearchBar({ onClose }: { onClose: () => void }) {
     setLoading(true)
     try {
       const supabase = createClient()
+      const jewellery = SHOP_PROFILE.materialColumn === 'metal'
+      const term = q.replace(/[,()]/g, ' ')
       const { data } = await supabase
         .from('products')
-        .select('id, name, slug, fabric, original_price, sale_price, categories(name), product_images(url, is_primary)')
+        .select(jewellery
+          ? 'id, name, slug, metal, purity, original_price, sale_price, categories(name), product_images(url, is_primary)'
+          : 'id, name, slug, fabric, original_price, sale_price, categories(name), product_images(url, is_primary)')
         .eq('is_active', true)
-        .or(`name.ilike.%${q}%,fabric.ilike.%${q}%,weave_type.ilike.%${q}%,origin_region.ilike.%${q}%`)
+        .or(jewellery
+          ? `name.ilike.%${term}%,metal.ilike.%${term}%,purity.ilike.%${term}%,stone_details.ilike.%${term}%`
+          : `name.ilike.%${term}%,fabric.ilike.%${term}%,weave_type.ilike.%${term}%,origin_region.ilike.%${term}%`)
         .limit(6)
 
       setResults((data || []).map((p: any) => ({
         id: p.id,
         name: p.name,
         slug: p.slug,
-        fabric: p.fabric,
+        // the material line under the name: fabric, or "22K Gold" for jewellery
+        fabric: jewellery ? [p.purity, p.metal].filter(Boolean).join(' ') : p.fabric,
         originalPrice: p.original_price,
         salePrice: p.sale_price,
         image: p.product_images?.find((i: any) => i.is_primary)?.url || p.product_images?.[0]?.url || null,
@@ -208,7 +216,7 @@ export default function SearchBar({ onClose }: { onClose: () => void }) {
                   <div className="w-10 h-12 flex-shrink-0 overflow-hidden rounded" style={{ background: 'var(--cream)', border: '1px solid var(--border)' }}>
                     {r.image
                       ? <Image src={r.image} alt={r.name} width={40} height={48} className="w-full h-full object-cover" />
-                      : <div className="w-full h-full flex items-center justify-center text-base">🥻</div>}
+                      : <div className="w-full h-full flex items-center justify-center text-base">{SHOP_PROFILE.itemEmoji}</div>}
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium truncate" style={{ color: 'var(--text-primary)' }}>{r.name}</p>
