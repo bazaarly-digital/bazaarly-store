@@ -9,6 +9,7 @@ import { NextResponse } from 'next/server'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
 import { getCfg } from '@/lib/get-config'
+import { restoreOrderStock } from '@/lib/stock'
 
 type Action = 'cancel' | 'return'
 
@@ -58,18 +59,15 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Could not cancel order. Please contact support.' }, { status: 409 })
     }
 
-    // Put the items back in stock (and notify customers waiting for a restock)
-    const { data: items } = await admin
-      .from('order_items')
-      .select('product_id, colour, quantity')
-      .eq('order_id', orderId)
-    if (items?.length) {
-      const secret = await getCfg('setup_internal_api_secret', process.env.INTERNAL_API_SECRET)
-      await fetch(new URL('/api/update-stock', request.url), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-internal-secret': secret },
-        body: JSON.stringify({ type: 'restore', items }),
-      }).catch(() => {})
+    // Put the items back in stock right here (and tell customers waiting for a restock).
+    // If it fails, the shop is told to update stock by hand.
+    const stockError = await restoreOrderStock(admin, orderId)
+    if (stockError) {
+      await admin.from('admin_notifications').insert({
+        type: 'low_stock', title: 'Stock not restored — please update by hand',
+        message: `Order ${orderId.slice(0, 8).toUpperCase()} was cancelled by the customer but its stock could not be added back: ${stockError}`,
+        reference_type: 'order', reference_id: orderId, is_read: false,
+      })
     }
     return NextResponse.json({ success: true, status: 'cancelled' })
   }
