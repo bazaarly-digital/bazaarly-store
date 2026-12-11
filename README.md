@@ -1,3 +1,11 @@
+# Bazaarly online store — the customer-facing online store
+
+This repository is `bazaarly-digital/bazaarly-store` (moved from `sujay1816/skss-storefront` in December 2026).
+Its partner repository is `bazaarly-digital/bazaarly-store-admin`. Setup steps: see `SETUP.md` in bazaarly-store.
+The notes below are an older audit fix package, kept for reference.
+
+---
+
 # Audit Fix Package — SKSS Storefront & Admin
 Generated: May 2026
 
