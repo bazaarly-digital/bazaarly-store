@@ -193,8 +193,6 @@ export default function ProductDetailClient({ product, reviews, relatedProducts,
     setNotifyLoading(false)
   }
   const [addedToCart, setAddedToCart] = useState(false)
-  // Social proof: viewer count — shown only when stock is low (ethical, not fabricated for all items)
-  const [viewerCount] = useState(() => Math.floor(Math.random() * 7) + 3)
   const [openSection, setOpenSection] = useState<string | null>('details')
   const [reviewText, setReviewText] = useState('')
   const [reviewRating, setReviewRating] = useState(5)
@@ -733,10 +731,6 @@ export default function ProductDetailClient({ product, reviews, relatedProducts,
                   <p className="text-xs font-medium flex items-center gap-1.5" style={{ color: '#D97706' }}>
                     <span style={{ display: 'inline-block', width: 6, height: 6, borderRadius: '50%', background: '#D97706', flexShrink: 0 }} />
                     Only {selectedVariant.stock} left in stock — hurry!
-                  </p>
-                  <p className="text-xs flex items-center gap-1.5" style={{ color: 'var(--text-secondary)' }}>
-                    <span className="inline-block w-1.5 h-1.5 rounded-full animate-pulse flex-shrink-0" style={{ background: '#16A34A' }} />
-                    {viewerCount} people viewing this right now
                   </p>
                 </div>
               )}
