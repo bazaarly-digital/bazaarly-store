@@ -1,9 +1,7 @@
 import { MetadataRoute } from 'next'
 
-// FIX: Brand name was hardcoded as 'RN Bros'. Now reads from env var.
-// Set NEXT_PUBLIC_BRAND_NAME in Vercel env vars to your actual brand name.
-const BRAND_NAME = process.env.NEXT_PUBLIC_BRAND_NAME || 'Sai Krishna Silks & Sarees'
-const SHORT_NAME = process.env.NEXT_PUBLIC_BRAND_SHORT_NAME || 'SKSS'
+// Set NEXT_PUBLIC_BRAND_NAME / NEXT_PUBLIC_BRAND_SHORT_NAME in Vercel for each shop.
+import { DEFAULT_BRAND_NAME as BRAND_NAME, DEFAULT_BRAND_SHORT_NAME as SHORT_NAME } from '@/lib/site'
 
 export default function manifest(): MetadataRoute.Manifest {
   return {

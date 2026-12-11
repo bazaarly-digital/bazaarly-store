@@ -14,6 +14,7 @@ import FabricInfoLoader from '@/components/product/FabricInfoLoader'
 import Breadcrumb from '@/components/layout/Breadcrumb'
 import type { Product, ProductVariant, Review, SiteConfig } from '@/types'
 import toast from 'react-hot-toast'
+import { OPTIONAL_PAGES, isPageOn } from '@/lib/site'
 
 // ── ZoomImage ────────────────────────────────────────────────────────────────
 // Memoised to prevent full re-render on every mousemove.
@@ -530,7 +531,7 @@ export default function ProductDetailClient({ product, reviews, relatedProducts,
                     <h3 className="font-semibold" style={{ fontFamily: 'var(--font-heading)', color: 'var(--text-primary)' }}>About {product.fabric}</h3>
                     <button type="button" onClick={() => setFabricModalOpen(false)} className="p-1.5 rounded-full" style={{ color: 'var(--text-secondary)' }}>✕</button>
                   </div>
-                  <FabricInfoLoader fabric={product.fabric} onClose={() => setFabricModalOpen(false)} />
+                  <FabricInfoLoader fabric={product.fabric} onClose={() => setFabricModalOpen(false)} showGuideLink={isPageOn(config, OPTIONAL_PAGES.fabricGuide.key)} />
                 </div>
               </div>
             )}

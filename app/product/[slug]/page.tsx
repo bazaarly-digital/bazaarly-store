@@ -11,7 +11,7 @@ import { getSiteConfig, getCategories, getProductBySlug, getProductReviews, getR
 // ISR handles cold cache efficiently on first visit.
 export const revalidate = 60
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://skss-storefront.vercel.app'
+import { SITE_URL } from '@/lib/site'
 const BRAND_NAME = process.env.NEXT_PUBLIC_BRAND_NAME || 'Our Store'
 
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {

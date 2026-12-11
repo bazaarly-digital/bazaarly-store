@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { createClient } from '@/lib/supabase/server'
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://skss-storefront.vercel.app'
+import { SITE_URL } from '@/lib/site'
 
 export async function generateMetadata(): Promise<Metadata> {
   const supabase = createClient()

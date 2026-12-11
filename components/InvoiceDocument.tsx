@@ -44,7 +44,7 @@ const styles = StyleSheet.create({
 
 function fmt(n: number) { return `\u20B9${Number(n).toLocaleString('en-IN')}` }
 
-export default function InvoiceDocument({ order, items, brandName, brandEmail, storeGstin, storeAddress, logoUrl }: any) {
+export default function InvoiceDocument({ order, items, brandName, brandSubtitle, brandEmail, storeGstin, storeAddress, logoUrl }: any) {
   const addr = order.address_snapshot || order.shipping_address || {}
   const orderDate = new Date(order.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'long', year: 'numeric' })
   const orderNum  = String(order.id).slice(0, 8).toUpperCase()
@@ -57,7 +57,7 @@ export default function InvoiceDocument({ order, items, brandName, brandEmail, s
         <View style={styles.header}>
           <View style={styles.brandBlock}>
             <Text style={styles.brandName}>{brandName}</Text>
-            <Text style={styles.brandSub}>Silks & Sarees</Text>
+            {brandSubtitle ? <Text style={styles.brandSub}>{brandSubtitle}</Text> : null}
             {storeAddress ? <Text style={{ fontSize: 8, color: '#9A8A7A', marginTop: 4, maxWidth: 200 }}>{storeAddress}</Text> : null}
             {brandEmail ? <Text style={{ fontSize: 8, color: '#9A8A7A', marginTop: 2 }}>{brandEmail}</Text> : null}
             {storeGstin ? (

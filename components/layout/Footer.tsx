@@ -6,6 +6,7 @@ import { Instagram, Facebook, Youtube, Phone, Mail } from 'lucide-react'
 import type { SiteConfig, Category } from '@/types'
 import toast from 'react-hot-toast'
 import { createClient } from '@/lib/supabase/client'
+import { OPTIONAL_PAGES, isPageOn } from '@/lib/site'
 
 export default function Footer({ config, categories }: { config: SiteConfig; categories: Category[] }) {
   const [email, setEmail] = useState('')
@@ -70,10 +71,10 @@ export default function Footer({ config, categories }: { config: SiteConfig; cat
           {/* Brand */}
           <div className="md:col-span-2 footer-brand">
             <div className="flex items-center gap-3 mb-4">
-              <Image src={config.logo_url || ""} alt={config.brand_name || "SKSS"} width={48} height={48} className="object-contain" />
+              <Image src={config.logo_url || ""} alt={config.brand_name || "Logo"} width={48} height={48} className="object-contain" />
               <div>
                 <p className="font-semibold" style={{ fontFamily: 'var(--font-heading)', color: 'var(--crimson)', fontSize: '18px' }}>{config.brand_name || process.env.NEXT_PUBLIC_BRAND_NAME || 'Our Store'}</p>
-                <p className="text-xs tracking-widest" style={{ color: 'var(--gold)', letterSpacing: '0.12em' }}>{config.brand_subtitle || 'SILKS & SAREES'}</p>
+                <p className="text-xs tracking-widest" style={{ color: 'var(--gold)', letterSpacing: '0.12em' }}>{config.brand_subtitle || ''}</p>
               </div>
             </div>
             <p className="text-xs leading-relaxed mb-4" style={{ color: 'var(--text-secondary)' }}>
@@ -113,7 +114,9 @@ export default function Footer({ config, categories }: { config: SiteConfig; cat
           <div>
             <h4 className="text-xs font-semibold tracking-widest uppercase mb-4" style={{ color: 'var(--text-primary)' }}>Help</h4>
             <ul className="space-y-2">
-              {[['FAQ', '/faq'], ['Fabric Guide', '/fabric-guide'], ['Lookbook', '/lookbook'], ['Our Weavers', '/weavers'], ['Shipping Info', '/shipping'], ['Return & Refund', '/policy'], ['Track Order', '/orders'], ['Contact Us', '/contact']].map(([label, url]) => (
+              {[['FAQ', '/faq'],
+                ...[OPTIONAL_PAGES.fabricGuide, OPTIONAL_PAGES.lookbook, OPTIONAL_PAGES.weavers].filter(p => isPageOn(config, p.key)).map(p => [p.label, p.href]),
+                ['Shipping Info', '/shipping'], ['Return & Refund', '/policy'], ['Track Order', '/orders'], ['Contact Us', '/contact']].map(([label, url]) => (
                 <li key={url}><Link href={url} className="text-xs transition-colors" style={{ color: 'var(--text-secondary)' }} onMouseEnter={e => (e.currentTarget.style.color = 'var(--crimson)')} onMouseLeave={e => (e.currentTarget.style.color = 'var(--text-secondary)')}>{label}</Link></li>
               ))}
             </ul>

@@ -2,7 +2,8 @@ import type { Metadata } from 'next'
 import { createClient } from '@/lib/supabase/server'
 import FaqClient from './FaqClient'
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://skss-storefront.vercel.app'
+import { SITE_URL } from '@/lib/site'
+import { DEFAULT_BRAND_NAME } from '@/lib/site'
 
 export async function generateMetadata(): Promise<Metadata> {
   const supabase = createClient()
@@ -10,7 +11,7 @@ export async function generateMetadata(): Promise<Metadata> {
     .in('key', ['brand_name'])
   const cfg: Record<string, string> = {}
   data?.forEach((r: any) => { cfg[r.key] = r.value })
-  const brandName = cfg.brand_name || 'Sai Krishna Silks & Sarees'
+  const brandName = cfg.brand_name || DEFAULT_BRAND_NAME
 
   return {
     title: 'Frequently Asked Questions',

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { Resend } from 'resend'
 import { getCfg } from '@/lib/get-config'
 
-const SITE_URL  = process.env.NEXT_PUBLIC_SITE_URL  || 'https://skss-storefront.vercel.app'
+import { SITE_URL } from '@/lib/site'
 const ADMIN_URL = process.env.NEXT_PUBLIC_ADMIN_URL || 'https://skss-admin-u9ms.vercel.app'
 
 async function getEmailConfig() {
@@ -14,6 +14,10 @@ async function getEmailConfig() {
   return { resend: new Resend(apiKey || ''), adminEmail, fromEmail, apiKey }
 }
 
+function escapeHtml(v: string) {
+  return v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+}
+
 // ─────────────────────────────────────────────────────────────
 // EMAIL HTML TEMPLATES
 // ─────────────────────────────────────────────────────────────
@@ -22,7 +26,7 @@ function header(brandName: string) {
   return `
     <div style="background:linear-gradient(135deg,#8B1A2B,#6B1220);padding:32px;text-align:center;">
       <h1 style="color:white;margin:0;font-size:24px;font-weight:300;letter-spacing:2px;font-family:Georgia,serif;">${brandName}</h1>
-      <p style="color:#C9A84C;margin:4px 0 0;font-size:10px;letter-spacing:4px;text-transform:uppercase;">✦ SILKS &amp; SAREES ✦</p>
+      %%BRAND_SUBTITLE%%
     </div>`
 }
 
@@ -345,6 +349,14 @@ export async function POST(request: Request) {
     const { resend, adminEmail: ADMIN_EMAIL, fromEmail: FROM_EMAIL, apiKey: RESEND_KEY } = await getEmailConfig()
     const brandName = await getCfg('brand_name', process.env.NEXT_PUBLIC_BRAND_NAME || 'Our Store')
     const siteUrl   = await getCfg('setup_site_url', process.env.NEXT_PUBLIC_SITE_URL || SITE_URL)
+    const brandSubtitle = await getCfg('brand_subtitle', '')
+
+    // Fill in the shop's subtitle under the name in the email header (left out if the shop has none)
+    const subtitleHtml = brandSubtitle
+      ? `<p style="color:#C9A84C;margin:4px 0 0;font-size:10px;letter-spacing:4px;text-transform:uppercase;">✦ ${escapeHtml(brandSubtitle)} ✦</p>`
+      : ''
+    const send = (msg: Parameters<typeof resend.emails.send>[0]) =>
+      resend.emails.send({ ...msg, html: typeof (msg as any).html === 'string' ? (msg as any).html.replace('%%BRAND_SUBTITLE%%', subtitleHtml) : (msg as any).html } as any)
 
     // Guard: fail fast with a clear error instead of silently sending to wrong address
     if (!RESEND_KEY) {
@@ -361,14 +373,14 @@ export async function POST(request: Request) {
     // ── 1. ORDER CONFIRMATION ─────────────────────────────────
     if (type === 'order_confirmation') {
       if (!customerEmail) return NextResponse.json({ error: 'customerEmail required' }, { status: 400 })
-      await resend.emails.send({
+      await send({
         from: FROM_EMAIL,
         to: customerEmail,
         subject: `Order Confirmed! #${String(order.id).slice(0,8).toUpperCase()} — ${brandName}`,
         html: orderConfirmationHtml(order, items || [], brandName),
       })
       if (ADMIN_EMAIL) {
-        await resend.emails.send({
+        await send({
           from: FROM_EMAIL,
           to: ADMIN_EMAIL,
           subject: `New Order #${String(order.id).slice(0,8).toUpperCase()} — ₹${Number(order.total_amount).toLocaleString('en-IN')}`,
@@ -381,7 +393,7 @@ export async function POST(request: Request) {
     // ── 2. SHIPPING UPDATE ────────────────────────────────────
     if (type === 'shipping_update') {
       if (!customerEmail) return NextResponse.json({ error: 'customerEmail required' }, { status: 400 })
-      await resend.emails.send({
+      await send({
         from: FROM_EMAIL,
         to: customerEmail,
         subject: `Your order has been shipped! #${String(order.id).slice(0,8).toUpperCase()} — ${brandName}`,
@@ -399,7 +411,7 @@ export async function POST(request: Request) {
         cancelled:      `Order cancelled #${String(order?.id||'').slice(0,8).toUpperCase()}`,
         return_approved:`Your return has been approved #${String(order?.id||'').slice(0,8).toUpperCase()}`,
       }
-      await resend.emails.send({
+      await send({
         from: FROM_EMAIL,
         to: customerEmail,
         subject: (subjectMap[newStatus] || `Order update — ${brandName}`) + ` — ${brandName}`,
@@ -412,7 +424,7 @@ export async function POST(request: Request) {
     if (type === 'contact_message') {
       const contactEmail = customerEmail || order?.email
       if (contactEmail) {
-        await resend.emails.send({
+        await send({
           from: FROM_EMAIL,
           to: contactEmail,
           subject: `We received your message — ${brandName}`,
@@ -420,7 +432,7 @@ export async function POST(request: Request) {
         })
       }
       if (ADMIN_EMAIL) {
-        await resend.emails.send({
+        await send({
           from: FROM_EMAIL,
           to: ADMIN_EMAIL,
           subject: `New contact message from ${name || contactEmail || 'a visitor'} — ${brandName}`,
@@ -433,7 +445,7 @@ export async function POST(request: Request) {
     // ── 5. RESTOCK CONFIRMATION (customer registers for waitlist) ──
     if (type === 'restock_confirmation') {
       if (!customerEmail) return NextResponse.json({ error: 'customerEmail required' }, { status: 400 })
-      await resend.emails.send({
+      await send({
         from: FROM_EMAIL,
         to: customerEmail,
         subject: `You are on the waitlist for ${productName || 'a saree'} — ${brandName}`,
@@ -446,7 +458,7 @@ export async function POST(request: Request) {
     if (type === 'restock_available') {
       if (!customerEmail) return NextResponse.json({ error: 'customerEmail required' }, { status: 400 })
       const fullUrl = productUrl || (productSlug ? `${siteUrl}/product/${productSlug}` : `${siteUrl}/shop`)
-      await resend.emails.send({
+      await send({
         from: FROM_EMAIL,
         to: customerEmail,
         subject: `${productName || 'Your saved item'} is back in stock! — ${brandName}`,

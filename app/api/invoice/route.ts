@@ -39,8 +39,9 @@ export async function GET(request: Request) {
       .eq('order_id', orderId)
 
     // Fetch brand config
-    const [brandName, brandEmail, storeGstin, storeAddress, logoUrl] = await Promise.all([
+    const [brandName, brandSubtitle, brandEmail, storeGstin, storeAddress, logoUrl] = await Promise.all([
       getCfg('brand_name',         process.env.NEXT_PUBLIC_BRAND_NAME || 'Our Store'),
+      getCfg('brand_subtitle',     ''),
       getCfg('setup_admin_email',  process.env.ADMIN_EMAIL || ''),
       getCfg('store_gstin',        ''),
       getCfg('business_address',   ''),
@@ -52,6 +53,7 @@ export async function GET(request: Request) {
         order,
         items: items || [],
         brandName,
+        brandSubtitle,
         brandEmail,
         storeGstin,
         storeAddress,

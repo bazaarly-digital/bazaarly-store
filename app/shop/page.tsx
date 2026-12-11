@@ -11,7 +11,7 @@ import BackToTop from '@/components/layout/BackToTop'
 // independently from /shop?category=banarasi. All filtering now server-side.
 export const revalidate = 60
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://skss-storefront.vercel.app'
+import { SITE_URL } from '@/lib/site'
 
 export async function generateMetadata({ searchParams }: { searchParams: any }): Promise<Metadata> {
   const config = await getSiteConfig().catch(() => ({} as any))

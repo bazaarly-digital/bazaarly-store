@@ -25,7 +25,7 @@ export default function OrderDetailPage() {
     supportEmail: string
     returnWindowDays: string
     brandName: string
-  }>({ businessAddress: '', whatsappNumber: '', supportEmail: '', returnWindowDays: '7', brandName: 'SKSS' })
+  }>({ businessAddress: '', whatsappNumber: '', supportEmail: '', returnWindowDays: '7', brandName: '' })
   // FIX: Moved here from after if(!order) guard — hooks must always be called unconditionally
   const [cancelling, setCancelling] = useState(false)
   const [downloadingInvoice, setDownloadingInvoice] = useState(false)
@@ -63,7 +63,7 @@ export default function OrderDetailPage() {
           whatsappNumber: c.whatsapp_number || '',
           supportEmail: c.support_email || '',
           returnWindowDays: c.return_window_days || '7',
-          brandName: c.brand_name || 'SKSS',
+          brandName: c.brand_name || process.env.NEXT_PUBLIC_BRAND_NAME || 'Our Store',
         })
       }
       setLoading(false)

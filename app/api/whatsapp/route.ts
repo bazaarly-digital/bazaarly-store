@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { DEFAULT_BRAND_NAME, SITE_URL } from '@/lib/site'
 
 export async function POST(req: NextRequest) {
   // Require x-internal-secret — prevents public abuse of SMS sending
@@ -19,7 +20,7 @@ export async function POST(req: NextRequest) {
   cfg?.forEach((c: any) => { config[c.key] = c.value })
   const apiKey = config.fast2sms_key
   if (!apiKey) return NextResponse.json({ success: false, error: 'Fast2SMS not configured' })
-  const message = `Your ${config.brand_name || 'SKSS'} order ${orderNumber} has been shipped! Tracking: ${courierName} - ${trackingId}. Track your order at skss.in/orders`
+  const message = `Your ${config.brand_name || DEFAULT_BRAND_NAME} order ${orderNumber} has been shipped! Tracking: ${courierName} - ${trackingId}. Track your order at ${SITE_URL}/orders`
   const res = await fetch('https://www.fast2sms.com/dev/bulkV2', {
     method: 'POST',
     headers: { authorization: apiKey, 'Content-Type': 'application/json' },

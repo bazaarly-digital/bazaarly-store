@@ -1,7 +1,10 @@
-# SKSS — Complete Setup Guide
+# Online Store — Complete Setup Guide
 
-Full first-time setup guide for **R Narayana and Bros** — Silks & Sarees store.  
-Two Vercel projects: `skss-storefront` (customer-facing) and `skss-admin` (admin panel).
+Full first-time setup guide for one shop's online store.
+Each shop gets its **own** Supabase project and its **own** two Vercel projects:
+`skss-storefront` (customer-facing) and `skss-admin` (admin panel).
+Nothing in the code is tied to one shop — the shop's name, logo, colours and
+optional pages are all set in Vercel and in the admin Config page.
 
 ---
 
@@ -377,7 +380,15 @@ end;
 $$;
 ```
 
-### 1c — Lock down database access (required)
+### 1c — Add the extra tables and columns (required)
+
+Run the whole of [`supabase/schema-additions.sql`](supabase/schema-additions.sql) in Supabase → SQL Editor.
+It creates the tables step 1a leaves out (weavers, fabric guides, lookbook photos,
+occasions, flash sales, flash sale products, swipe-catalogue sessions) and adds the
+columns the app needs on existing tables. It is safe to run again and never deletes data,
+so also run it on any older database that was set up from an earlier copy of this guide.
+
+### 1d — Lock down database access (required)
 
 > ⚠️ **Do not skip this step.** The policies in step 1a named "Service role …" use
 > `using (true)` without a role, so on their own they let **anyone on the internet**
@@ -388,7 +399,7 @@ It removes those open policies, gives the admin panel access only to logged-in s
 hides secret settings from the public and stops customers from changing their own role.
 It is safe to run again, and should be re-run after adding any new table.
 
-### 1d — Create superadmin account
+### 1e — Create superadmin account
 
 1. Go to Supabase → Authentication → Users → Add User
 2. Enter your email and a strong password
@@ -472,9 +483,9 @@ Go to Vercel → skss-storefront → Settings → Environment Variables. Add:
 | `NEXT_PUBLIC_SUPABASE_URL` | `https://xxxx.supabase.co` | Supabase → Settings → API |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | `eyJhbGci...` | Supabase → Settings → API |
 | `SUPABASE_SERVICE_ROLE_KEY` | `eyJhbGci...` | Supabase → Settings → API |
-| `NEXT_PUBLIC_SITE_URL` | `https://skss-storefront.vercel.app` | Your Vercel domain |
-| `NEXT_PUBLIC_BRAND_NAME` | `R Narayana and Bros` | Your choice |
-| `NEXT_PUBLIC_BRAND_SHORT_NAME` | `RNB` | Used as order number prefix |
+| `NEXT_PUBLIC_SITE_URL` | `https://yourshop.in` | The shop's domain (or its Vercel domain) |
+| `NEXT_PUBLIC_BRAND_NAME` | `Shop Name` | The shop's name |
+| `NEXT_PUBLIC_BRAND_SHORT_NAME` | `ABC` | Used as order number prefix |
 
 > Everything else (Razorpay, Resend, Shiprocket) is stored in the Admin Config DB and does not need to be set in Vercel.
 
@@ -485,6 +496,8 @@ Go to Vercel → skss-storefront → Settings → Environment Variables. Add:
 | `NEXT_PUBLIC_SUPABASE_URL` | `https://xxxx.supabase.co` | Supabase → Settings → API |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | `eyJhbGci...` | Supabase → Settings → API |
 | `SUPABASE_SERVICE_ROLE_KEY` | `eyJhbGci...` | Supabase → Settings → API |
+| `NEXT_PUBLIC_SITE_URL` | `https://yourshop.in` | The storefront's address (used in links sent to customers) |
+| `NEXT_PUBLIC_BRAND_NAME` | `Shop Name` | Shown on the admin login page before settings load |
 
 ### 6c — Redeploy both projects
 
@@ -567,6 +580,19 @@ In Admin Config → **Store Settings** tab:
 - WhatsApp number (with country code, e.g. `+919876543210`)
 - Support email
 - Social media URLs
+
+In Admin Config → **Brand & Design** → Brand Identity:
+- **Brand Subtitle** — the small line under the shop name (e.g. `SILKS & SAREES`,
+  `GOLD & DIAMONDS`). Leave it empty to hide it.
+
+In Admin Config → **Store Settings** tab → **Optional Pages** — type `true` to show a page,
+leave empty to hide it (hidden pages return "not found" and drop out of the footer):
+
+| Setting | Page | Suits |
+|---------|------|-------|
+| `page_weavers_enabled` | Our Weavers | Saree / handloom shops |
+| `page_fabric_guide_enabled` | Fabric Guide (and the "full guide" link on product pages) | Saree / textile shops |
+| `page_lookbook_enabled` | Lookbook | Any shop with styled photos |
 
 ---
 

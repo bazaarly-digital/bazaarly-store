@@ -9,7 +9,7 @@ interface FabricGuide {
   care_instructions: string; occasions: string[]; price_range: string; slug: string
 }
 
-export default function FabricInfoLoader({ fabric, onClose }: { fabric: string; onClose: () => void }) {
+export default function FabricInfoLoader({ fabric, onClose, showGuideLink = true }: { fabric: string; onClose: () => void; showGuideLink?: boolean }) {
   const [data, setData] = useState<FabricGuide | null>(null)
   const [loading, setLoading] = useState(true)
 
@@ -32,7 +32,7 @@ export default function FabricInfoLoader({ fabric, onClose }: { fabric: string; 
   if (!data) return (
     <div className="p-6 text-center">
       <p className="text-sm mb-4" style={{ color: 'var(--text-secondary)' }}>No guide found for {fabric} yet.</p>
-      <Link href="/fabric-guide" onClick={onClose} className="text-sm font-medium" style={{ color: 'var(--crimson)' }}>View full fabric guide →</Link>
+      {showGuideLink && <Link href="/fabric-guide" onClick={onClose} className="text-sm font-medium" style={{ color: 'var(--crimson)' }}>View full fabric guide →</Link>}
     </div>
   )
 
@@ -47,12 +47,12 @@ export default function FabricInfoLoader({ fabric, onClose }: { fabric: string; 
         </div>
       )}
       {data.price_range && <p className="text-xs font-medium mb-4" style={{ color: 'var(--text-secondary)' }}>Typical price range: <span style={{ color: 'var(--crimson)' }}>{data.price_range}</span></p>}
-      <div className="flex gap-2">
+      {showGuideLink && <div className="flex gap-2">
         <Link href="/fabric-guide" onClick={onClose}
           className="flex items-center gap-1 text-xs font-medium" style={{ color: 'var(--crimson)' }}>
           Full fabric guide <ChevronRight size={11} />
         </Link>
-      </div>
+      </div>}
     </div>
   )
 }

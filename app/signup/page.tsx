@@ -20,7 +20,7 @@ function SignupForm() {
   // FIX #2: show email-sent screen instead of redirecting immediately
   const [emailSent, setEmailSent] = useState(false)
   const [brandName, setBrandName] = useState(process.env.NEXT_PUBLIC_BRAND_NAME || 'Our Store')
-  const [brandSubtitle, setBrandSubtitle] = useState('SILKS & SAREES')
+  const [brandSubtitle, setBrandSubtitle] = useState('')
   const [logoUrl, setLogoUrl] = useState('')
 
   useEffect(() => {
@@ -130,7 +130,7 @@ function SignupForm() {
               : <div style={{ width: 90, height: 90, borderRadius: '50%', background: 'rgba(139,26,43,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 32, color: 'white', fontFamily: 'Cormorant Garamond, serif', position: 'relative' }}>S</div>}
           </div>
           <h1 style={{ fontSize: 48, fontWeight: 300, color: 'white', marginBottom: 8, fontFamily: 'Cormorant Garamond, serif' }}>Join the Legacy</h1>
-          <p style={{ color: '#C9A84C', fontSize: 10, letterSpacing: '0.35em', textTransform: 'uppercase', marginBottom: 20 }}>{`✦ ${brandSubtitle} ✦`}</p>
+          <p style={{ color: '#C9A84C', fontSize: 10, letterSpacing: '0.35em', textTransform: 'uppercase', marginBottom: 20 }}>{brandSubtitle ? `✦ ${brandSubtitle} ✦` : ''}</p>
           <div style={{ width: 80, height: 1, background: 'linear-gradient(to right, transparent, #C9A84C, transparent)', marginBottom: 20 }} />
           <p style={{ fontSize: 18, fontWeight: 300, fontStyle: 'italic', color: 'rgba(255,255,255,0.7)', fontFamily: 'Cormorant Garamond, serif', lineHeight: 1.6 }}>
             "Create your account and<br />experience royal elegance"

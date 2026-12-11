@@ -13,7 +13,7 @@ import type { Product, ProductVariant, ProductImage } from '@/types'
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://skss-storefront.vercel.app'
+import { SITE_URL } from '@/lib/site'
 const DEFAULT_FABRICS = ['Silk','Cotton','Georgette','Chiffon','Linen','Organza','Net','Crepe','Tussar','Chanderi']
 
 export async function generateMetadata({ params }: { params: { category: string } }): Promise<Metadata> {

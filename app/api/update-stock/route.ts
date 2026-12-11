@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js'
 import { Resend } from 'resend'
 import { getCfg } from '@/lib/get-config'
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://skss-storefront.vercel.app'
+import { SITE_URL } from '@/lib/site'
 
 // Send restock emails to all customers waiting for this product+colour
 // Uses Resend directly (not a self-HTTP-call) so it works even when NEXT_PUBLIC_SITE_URL is unset.
@@ -22,10 +22,11 @@ async function notifyRestockWaiters(supabase: any, productId: string, colour: st
     const productUrl  = productSlug ? `${SITE_URL}/product/${productSlug}` : `${SITE_URL}/shop`
 
     // Fetch config directly
-    const [apiKey, fromEmail, brandName] = await Promise.all([
+    const [apiKey, fromEmail, brandName, brandSubtitle] = await Promise.all([
       getCfg('setup_resend_api_key', process.env.RESEND_API_KEY),
       getCfg('setup_from_email',     process.env.FROM_EMAIL || ''),
       getCfg('brand_name',           process.env.NEXT_PUBLIC_BRAND_NAME || 'Our Store'),
+      getCfg('brand_subtitle',       ''),
     ])
 
     if (!apiKey || !fromEmail) return  // email not configured — skip silently
@@ -38,7 +39,7 @@ async function notifyRestockWaiters(supabase: any, productId: string, colour: st
         from: fromEmail,
         to: req.email,
         subject: `${productName} is back in stock! — ${brandName}`,
-        html: restockAvailableEmailHtml(productName, colour, productUrl, brandName),
+        html: restockAvailableEmailHtml(productName, colour, productUrl, brandName, brandSubtitle),
       }).catch(() => {})
     }
 
@@ -51,13 +52,13 @@ async function notifyRestockWaiters(supabase: any, productId: string, colour: st
   } catch {}
 }
 
-function restockAvailableEmailHtml(productName: string, colour: string, productUrl: string, brandName: string): string {
+function restockAvailableEmailHtml(productName: string, colour: string, productUrl: string, brandName: string, brandSubtitle = ''): string {
   return `<!DOCTYPE html><html>
 <body style="margin:0;padding:0;background:#FDFAF7;font-family:'DM Sans',Arial,sans-serif;">
   <div style="max-width:560px;margin:32px auto;background:white;border-radius:8px;overflow:hidden;">
     <div style="background:linear-gradient(135deg,#8B1A2B,#6B1220);padding:28px 32px;text-align:center;">
       <h1 style="color:white;font-size:22px;font-weight:300;margin:0;font-family:Georgia,serif;">${brandName}</h1>
-      <p style="color:#C9A84C;font-size:10px;letter-spacing:4px;text-transform:uppercase;margin:4px 0 0;">✦ SILKS &amp; SAREES ✦</p>
+      ${brandSubtitle ? `<p style="color:#C9A84C;font-size:10px;letter-spacing:4px;text-transform:uppercase;margin:4px 0 0;">✦ ${brandSubtitle.replace(/[<>&"]/g, '')} ✦</p>` : ''}
     </div>
     <div style="padding:32px;">
       <div style="text-align:center;margin-bottom:20px;">
