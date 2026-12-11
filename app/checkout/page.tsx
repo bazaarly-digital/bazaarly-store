@@ -190,6 +190,8 @@ export default function CheckoutPage() {
     return true
   }
 
+  const buildAddress = () => ({ full_name: form.fullName, phone: form.phone, address_line1: form.addressLine1, address_line2: form.addressLine2, city: form.city, state: form.state, pincode: form.pincode, gstin: isBusinessPurchase && gstin ? gstin.trim().toUpperCase() : null })
+
   const createOrder = async () => {
     if (!userId) return
     if (!form.fullName || !form.phone || !form.addressLine1 || !form.city || !form.pincode) {
@@ -239,7 +241,8 @@ export default function CheckoutPage() {
       const res = await fetch('/api/create-order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${currentSession?.access_token || ''}` },
-        body: JSON.stringify({ items: orderLines, couponCode: couponCodeNow, giftWrap, expectedTotal: total }),
+        // Address and gift note are kept with the payment, so the order is saved even if this page is closed
+        body: JSON.stringify({ items: orderLines, couponCode: couponCodeNow, giftWrap, giftNote: giftNote.trim(), addressData: buildAddress(), orderPrefix, expectedTotal: total }),
       })
       const razorpayOrder = await res.json()
       if (razorpayOrder.error) {
@@ -282,7 +285,7 @@ export default function CheckoutPage() {
       // Use session email as the authoritative address — the email state variable
       // may still be '' if the getUser() useEffect hasn't resolved yet (race condition).
       const confirmedEmail = session?.user?.email || email
-      const addressData = { full_name: form.fullName, phone: form.phone, address_line1: form.addressLine1, address_line2: form.addressLine2, city: form.city, state: form.state, pincode: form.pincode, gstin: isBusinessPurchase && gstin ? gstin.trim().toUpperCase() : null }
+      const addressData = buildAddress()
 
       // Single atomic server call — handles stock lock, order creation, and stock deduction
       // in one Postgres transaction. Prevents overselling even with simultaneous orders.
@@ -311,8 +314,9 @@ export default function CheckoutPage() {
         return
       }
 
-      // Send confirmation email (non-blocking) — pass full order data for rich email
-      fetch('/api/send-email', {
+      // Send confirmation email (non-blocking) — skipped if the order was already saved
+      // (and emailed) from Razorpay's own message
+      if (!result.alreadyExists) fetch('/api/send-email', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

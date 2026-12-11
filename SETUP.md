@@ -440,6 +440,16 @@ Use **Test keys** (`rzp_test_...`) while testing, switch to Live keys before goi
 - Key ID (starts with `rzp_test_` or `rzp_live_`)
 - Key Secret
 
+**Webhook (so no paid order is lost if a customer closes the page after paying):**
+1. Make up a long random password (e.g. from generate-secret.vercel.app/32) — this is the *webhook secret*
+2. Razorpay Dashboard → **Settings → Webhooks → Add New Webhook**
+3. Webhook URL: `https://YOUR-STORE-DOMAIN/api/payment-webhook`
+4. Secret: the password from step 1
+5. Active events: tick **payment.captured** and **order.paid**
+6. Save, then put the same password in Admin → Config → Razorpay → **Webhook Secret**
+
+Do this separately for Test mode and Live mode (Razorpay keeps them apart).
+
 ---
 
 ## Step 4 — Resend (Email)
@@ -525,6 +535,7 @@ Fill in **each section in order** and click **Test Connection** after each one:
 |-------|-------|
 | Razorpay Key ID | `rzp_test_xxxx` (test) or `rzp_live_xxxx` (live) |
 | Razorpay Key Secret | From Razorpay dashboard |
+| Razorpay Webhook Secret | The password you set on the Razorpay webhook (Step 3) |
 
 Click **Test Connection** — should show ✓
 
@@ -677,6 +688,7 @@ Commit and push to redeploy.
 | Cloudinary Cloud Name | console.cloudinary.com | On dashboard homepage |
 | Cloudinary API Key + Secret | console.cloudinary.com → Settings → API Keys | Create upload presets too |
 | Razorpay Key ID + Secret | dashboard.razorpay.com → Settings → API Keys | Use test keys first |
+| Razorpay Webhook Secret | You make it up; same value in Razorpay → Settings → Webhooks | URL: /api/payment-webhook |
 | Resend API Key | resend.com → API Keys | Verify your domain first |
 | Shiprocket Email + Password | app.shiprocket.in → Settings → API Users | Use dedicated API user |
 | Internal API Secret | Generate yourself | Use generate-secret.vercel.app/32 |

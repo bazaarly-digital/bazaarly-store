@@ -173,4 +173,16 @@ exception when others then
   raise notice 'orders_razorpay_payment_id_key not created: %', sqlerrm;
 end $$;
 
+-- Checkout details kept while the customer pays, so the order can still be
+-- saved from Razorpay's message if the page is closed right after paying.
+-- Only the server reads it (row level security on, no rules = no public access).
+create table if not exists public.pending_checkouts (
+  razorpay_order_id text primary key,
+  user_id uuid not null,
+  details jsonb not null,
+  created_at timestamptz default now()
+);
+create index if not exists pending_checkouts_created_idx on public.pending_checkouts(created_at);
+alter table public.pending_checkouts enable row level security;
+
 -- Done. Next: run supabase/security-fix.sql
