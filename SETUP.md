@@ -377,7 +377,18 @@ end;
 $$;
 ```
 
-### 1c — Create superadmin account
+### 1c — Lock down database access (required)
+
+> ⚠️ **Do not skip this step.** The policies in step 1a named "Service role …" use
+> `using (true)` without a role, so on their own they let **anyone on the internet**
+> read and change orders, customer profiles and secret keys in `site_config`.
+
+Run the whole of [`supabase/security-fix.sql`](supabase/security-fix.sql) in Supabase → SQL Editor.
+It removes those open policies, gives the admin panel access only to logged-in staff,
+hides secret settings from the public and stops customers from changing their own role.
+It is safe to run again, and should be re-run after adding any new table.
+
+### 1d — Create superadmin account
 
 1. Go to Supabase → Authentication → Users → Add User
 2. Enter your email and a strong password
@@ -492,7 +503,6 @@ Fill in **each section in order** and click **Test Connection** after each one:
 |-------|-------|
 | Supabase Project URL | `https://xxxx.supabase.co` |
 | Supabase Anon Key | `eyJhbGci...` (public key) |
-| Supabase Service Role Key | `eyJhbGci...` (keep this secret) |
 
 ### Razorpay
 | Field | Value |

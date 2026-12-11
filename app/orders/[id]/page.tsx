@@ -75,28 +75,20 @@ export default function OrderDetailPage() {
   const submitReturnRequest = async () => {
     if (!returnReason.trim()) return
     setReturnSubmitting(true)
-    const supabase = createClient()
-    const { error } = await supabase
-      .from('orders')
-      .update({ status: 'return_requested', return_reason: returnReason })
-      .eq('id', id)
-    if (error) {
-      alert('Could not submit return request. Please try again.')
+    // Runs on the server: checks ownership, order status and the return window,
+    // then notifies the admin. The browser no longer writes to orders directly.
+    const res = await fetch('/api/order-action', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ orderId: id, action: 'return', reason: returnReason }),
+    }).catch(() => null)
+    const result = res ? await res.json().catch(() => ({})) : {}
+    if (!res?.ok) {
+      alert(result.error || 'Could not submit return request. Please try again.')
       setReturnSubmitting(false)
       return
     }
     setOrder((o: any) => ({ ...o, status: 'return_requested', return_reason: returnReason }))
-
-    // Notify admin of return request (non-blocking)
-    supabase.from('admin_notifications').insert({
-      type: 'return_request',
-      title: 'Return Request',
-      message: `Order ${String(id).slice(0,8).toUpperCase()}: ${returnReason.slice(0, 120)}`,
-      reference_type: 'order',
-      reference_id: id,
-      is_read: false,
-      created_at: new Date().toISOString(),
-    }).then(() => {})
 
     setShowReturnForm(false)
     setReturnSubmitting(false)
@@ -135,29 +127,19 @@ export default function OrderDetailPage() {
   const submitCancellation = async () => {
     if (!cancelReason.trim()) return
     setCancelling(true)
-    const supabase = createClient()
-    const { error } = await supabase
-      .from('orders')
-      .update({ status: 'cancelled', notes: `Customer cancelled: ${cancelReason}` })
-      .eq('id', id)
-    if (error) {
-      alert('Could not cancel order. Please contact support.')
+    // Runs on the server: checks ownership and status, cancels the order and
+    // restores stock. The internal API secret never reaches the browser.
+    const res = await fetch('/api/order-action', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ orderId: id, action: 'cancel', reason: cancelReason }),
+    }).catch(() => null)
+    const result = res ? await res.json().catch(() => ({})) : {}
+    if (!res?.ok) {
+      alert(result.error || 'Could not cancel order. Please contact support.')
       setCancelling(false)
       return
     }
-    // Restore stock for all order items
-    try {
-      const cfg = await supabase.from('site_config').select('value').eq('key', 'setup_internal_api_secret').maybeSingle()
-      const secret = cfg.data?.value || process.env.NEXT_PUBLIC_INTERNAL_API_SECRET || ''
-      await fetch('/api/update-stock', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-internal-secret': secret },
-        body: JSON.stringify({
-          type: 'restore',
-          items: items.map((i: any) => ({ product_id: i.product_id, colour: i.colour, quantity: i.quantity })),
-        }),
-      })
-    } catch {}
     setOrder((o: any) => ({ ...o, status: 'cancelled' }))
     setShowCancelForm(false)
     setCancelling(false)
