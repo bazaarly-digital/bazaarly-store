@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Trash2, Plus, Minus, ShoppingBag, ArrowRight, Tag } from 'lucide-react'
 import { useCartStore } from '@/lib/store/cart'
 import { createClient } from '@/lib/supabase/client'
-import { formatPrice } from '@/lib/utils'
+import { formatPrice, cartGst } from '@/lib/utils'
 import toast from 'react-hot-toast'
 import { useShopText } from '@/components/ShopTextProvider'
 import { SHOP_PROFILE } from '@/lib/shop-text'
@@ -24,7 +24,6 @@ export default function CartPage() {
   const [updatingId, setUpdatingId] = useState<string | null>(null)
   const [freeShippingThreshold, setFreeShippingThreshold] = useState(1999)
   const [shippingCharge, setShippingCharge] = useState(99)
-  const [gstRate, setGstRate] = useState(SHOP_PROFILE.defaultGstRate)
   const [whatsappNumber, setWhatsappNumber] = useState('')
 
   useEffect(() => {
@@ -50,13 +49,12 @@ export default function CartPage() {
     }
     supabase.from('site_config')
       .select('key, value')
-      .in('key', ['free_shipping_above', 'default_shipping_charge', 'default_gst_rate', 'whatsapp_number'])
+      .in('key', ['free_shipping_above', 'default_shipping_charge', 'whatsapp_number'])
       .then(({ data }) => {
         if (!data) return
         data.forEach((r: any) => {
           if (r.key === 'free_shipping_above') setFreeShippingThreshold(Number(r.value) || 1999)
           if (r.key === 'default_shipping_charge') setShippingCharge(Number(r.value) || 99)
-          if (r.key === 'default_gst_rate') setGstRate(Number(r.value) || SHOP_PROFILE.defaultGstRate)
           if (r.key === 'whatsapp_number') setWhatsappNumber(r.value || '')
         })
       })
@@ -105,10 +103,11 @@ export default function CartPage() {
   const couponDiscount = appliedCoupon ? (appliedCoupon.type === 'percentage' ? Math.round(subtotal * appliedCoupon.discount / 100) : appliedCoupon.type === 'free_shipping' ? 0 : appliedCoupon.discount) : 0
   const isFreeShipping = appliedCoupon?.type === 'free_shipping'
   const shipping = isFreeShipping || subtotal >= freeShippingThreshold ? 0 : shippingCharge
-  const gst = Math.round((subtotal - couponDiscount) * gstRate / 100)
   // FIX: cap coupon discount at subtotal (flat coupon > subtotal makes total negative)
   const effectiveDiscount = Math.min(couponDiscount, subtotal)
-  const total = Math.max(0, subtotal - effectiveDiscount + shipping + gst)
+  // Prices include GST: GST is shown, not added
+  const { gst, rate: itemsGstRate } = cartGst(items, effectiveDiscount)
+  const total = Math.max(0, subtotal - effectiveDiscount + shipping)
 
   // Above the shop's online limit: no online checkout, order on WhatsApp instead
   const aboveLimit = shopText.enquiryAbove > 0 && subtotal > shopText.enquiryAbove
@@ -231,7 +230,6 @@ export default function CartPage() {
                 <div className="flex justify-between text-sm"><span style={{ color: 'var(--text-secondary)' }}>Subtotal</span><span>{formatPrice(subtotal)}</span></div>
                 {effectiveDiscount > 0 && <div className="flex justify-between text-sm"><span style={{ color: '#1B7A3E' }}>Coupon Discount</span><span style={{ color: '#1B7A3E' }}>−{formatPrice(effectiveDiscount)}</span></div>}
                 <div className="flex justify-between text-sm"><span style={{ color: 'var(--text-secondary)' }}>Shipping</span><span style={{ color: shipping === 0 ? '#1B7A3E' : 'inherit' }}>{shipping === 0 ? 'FREE' : formatPrice(shipping)}</span></div>
-                <div className="flex justify-between text-sm"><span style={{ color: 'var(--text-secondary)' }}>GST ({gstRate}%)</span><span>{formatPrice(gst)}</span></div>
               </div>
               <div className="cart-total-row">
                 <span className="text-sm font-medium tracking-wide uppercase">Total</span>
@@ -239,6 +237,11 @@ export default function CartPage() {
                   <span style={{ fontFamily: 'var(--font-body)', fontSize: '16px', fontWeight: 400 }}>₹</span>{total.toLocaleString('en-IN')}
                 </span>
               </div>
+              {gst > 0 && (
+                <p className="text-xs text-right mt-1" style={{ color: 'var(--text-secondary)' }}>
+                  Includes {formatPrice(gst)} GST{itemsGstRate ? ` (${itemsGstRate}%)` : ''}
+                </p>
+              )}
               {total >= 3000 && (
                 <p className="text-xs text-center mt-3 mb-1" style={{ color: '#1D4ED8', fontFamily: 'var(--font-body)' }}>
                   💳 EMI from ₹{Math.ceil(total / 6).toLocaleString('en-IN')}/month available at checkout

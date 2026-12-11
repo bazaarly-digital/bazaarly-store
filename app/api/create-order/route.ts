@@ -29,15 +29,15 @@ async function getServerTotal(userId: string): Promise<number | null> {
     const shippingCharge = cfg.default_shipping_charge ?? 99
     const freeShippingAbove = cfg.free_shipping_above ?? 2500
 
-    let subtotal = 0, gstTotal = 0
+    // Prices include GST, so the amount to pay is the item prices plus delivery
+    let subtotal = 0
     for (const item of cartItems as any[]) {
       const price = item.sale_price ?? item.original_price ?? 0
       subtotal += price * item.quantity
-      gstTotal += Math.round(price * item.quantity * ((item.gst_rate ?? 5) / 100))
     }
     if (limit > 0 && subtotal > limit) throw new AboveLimit()
     const shipping = subtotal >= freeShippingAbove ? 0 : shippingCharge
-    return Math.max(0, subtotal + shipping + gstTotal)
+    return Math.max(0, subtotal + shipping)
   } catch (e) {
     if (e instanceof AboveLimit) throw e
     return null

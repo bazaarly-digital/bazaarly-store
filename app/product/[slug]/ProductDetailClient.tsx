@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Heart, ShoppingBag, Star, ChevronDown, ChevronUp, MapPin, RotateCcw, Shield, Truck, Share2, Check, Play, Info, MessageCircle, Calendar } from 'lucide-react'
 import ProductCard from '@/components/product/ProductCard'
 import RecentlyViewed, { recordRecentlyViewed } from '@/components/product/RecentlyViewed'
-import { formatPrice, getEffectivePrice } from '@/lib/utils'
+import { formatPrice, getEffectivePrice, gstIncluded } from '@/lib/utils'
 import { useCartStore } from '@/lib/store/cart'
 import { useWishlistStore } from '@/lib/store/wishlist'
 import { createClient } from '@/lib/supabase/client'
@@ -275,7 +275,7 @@ export default function ProductDetailClient({ product, reviews, relatedProducts,
 
   const effectivePrice = getEffectivePrice(product)
   const isOnSale = effectivePrice < product.originalPrice
-  const gstAmount = Math.round((effectivePrice * product.gstRate) / 100)
+  const gstAmount = gstIncluded(effectivePrice, product.gstRate)
   const calculatedDiscount = isOnSale
     ? Math.round(((product.originalPrice - effectivePrice) / product.originalPrice) * 100)
     : 0

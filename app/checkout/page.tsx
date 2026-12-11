@@ -3,11 +3,10 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useCartStore } from '@/lib/store/cart'
-import { INDIAN_STATES } from '@/lib/utils'  // FIX #10: import from shared utils (was re-declared locally with 4 missing states)
+import { INDIAN_STATES, cartGst } from '@/lib/utils'  // FIX #10: import from shared utils (was re-declared locally with 4 missing states)
 import toast from 'react-hot-toast'
 import Image from 'next/image'
 import { useShopText } from '@/components/ShopTextProvider'
-import { SHOP_PROFILE } from '@/lib/shop-text'
 
 declare global { interface Window { Razorpay: any } }
 
@@ -46,7 +45,6 @@ export default function CheckoutPage() {
   // FIX #3: read shipping threshold and GST rate from site_config instead of hardcoding
   const [freeShippingThreshold, setFreeShippingThreshold] = useState(1999)
   const [defaultShippingCharge, setDefaultShippingCharge] = useState(99)
-  const [defaultGstRate, setDefaultGstRate] = useState(SHOP_PROFILE.defaultGstRate)
   // FIX: order number prefix from site_config — falls back to NEXT_PUBLIC_BRAND_SHORT_NAME then 'ORD'
   const [orderPrefix, setOrderPrefix] = useState(process.env.NEXT_PUBLIC_BRAND_SHORT_NAME || 'ORD')
 
@@ -75,7 +73,6 @@ export default function CheckoutPage() {
         cfg.forEach((r: any) => {
           if (r.key === 'free_shipping_above') setFreeShippingThreshold(Number(r.value) || 1999)
           if (r.key === 'default_shipping_charge') setDefaultShippingCharge(Number(r.value) || 99)
-          if (r.key === 'default_gst_rate') setDefaultGstRate(Number(r.value) || SHOP_PROFILE.defaultGstRate)
           // FIX: read brand_short_name to use as order number prefix
           if (r.key === 'brand_short_name' && r.value?.trim()) setOrderPrefix(r.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))
         })
@@ -115,11 +112,11 @@ export default function CheckoutPage() {
   const freeShipping = appliedCoupon?.type === 'free_shipping'
   // FIX #3: use dynamic values from site_config instead of hardcoded 1999 / 99 / 0.05
   const shipping = freeShipping || sub >= freeShippingThreshold ? 0 : defaultShippingCharge
-  const gstRate = defaultGstRate
-  const gst = Math.round((sub - discount) * (gstRate / 100))
+  // Prices include GST: GST is shown and recorded, not added
+  const { gst, rate: gstRate } = cartGst(items, Math.min(discount, sub))
   // FIX #5: cap total at 0 — a large flat coupon could make total negative
   const giftWrapFee = giftWrap ? GIFT_WRAP_FEE : 0
-  const total = Math.max(0, sub - discount + shipping + gst + giftWrapFee)
+  const total = Math.max(0, sub - discount + shipping + giftWrapFee)
 
   // FIX #4: stock check BEFORE opening Razorpay modal (quick pre-check only)
   // The actual atomic stock deduction happens server-side in /api/place-order
@@ -546,11 +543,14 @@ export default function CheckoutPage() {
               {giftWrap && (
                 <div className="flex justify-between text-sm"><span style={{ color: 'var(--text-secondary)' }}>🎁 Gift Wrap</span><span>₹{GIFT_WRAP_FEE}</span></div>
               )}
-              {/* FIX #3: show dynamic GST rate */}
-              <div className="flex justify-between text-sm"><span style={{ color: 'var(--text-secondary)' }}>GST ({gstRate}%)</span><span>₹{gst.toLocaleString('en-IN')}</span></div>
               <div className="flex justify-between font-semibold text-base border-t pt-2" style={{ borderColor: 'var(--border)' }}>
                 <span>Total</span><span style={{ color: 'var(--crimson)', fontFamily: 'var(--font-body)' }}>₹{total.toLocaleString('en-IN')}</span>
               </div>
+              {gst > 0 && (
+                <p className="text-xs text-right" style={{ color: 'var(--text-secondary)' }}>
+                  Includes ₹{gst.toLocaleString('en-IN')} GST{gstRate ? ` (${gstRate}%)` : ''}
+                </p>
+              )}
             </div>
             {/* Trust seals — only real facts, above the payment button */}
             <div className="flex items-center justify-center gap-4 mt-4 mb-3 py-2.5 rounded"

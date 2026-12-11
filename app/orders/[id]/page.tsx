@@ -8,6 +8,7 @@ import Link from 'next/link'
 import Breadcrumb from '@/components/layout/Breadcrumb'
 import { useShopText } from '@/components/ShopTextProvider'
 import { SHOP_PROFILE } from '@/lib/shop-text'
+import { orderGstIncluded } from '@/lib/utils'
 
 export default function OrderDetailPage() {
   const shopText = useShopText()
@@ -431,10 +432,15 @@ export default function OrderDetailPage() {
             </span>
           </div>
           {/* FIX #11: dynamic GST label */}
+          {!orderGstIncluded(order) && (
           <div className="flex justify-between"><span style={{ color: 'var(--text-secondary)' }}>{gstLabel}</span><span>₹{Number(order.total_gst || order.gst_amount || 0).toLocaleString('en-IN')}</span></div>
+          )}
           <div className="flex justify-between font-bold text-base border-t pt-2" style={{ borderColor: 'var(--border)' }}>
             <span>Total Paid</span><span style={{ color: 'var(--crimson)' }}>₹{Number(order.total_amount).toLocaleString('en-IN')}</span>
           </div>
+          {orderGstIncluded(order) && Number(order.total_gst || order.gst_amount) > 0 && (
+            <p className="text-xs text-right" style={{ color: 'var(--text-secondary)' }}>Includes ₹{Number(order.total_gst || order.gst_amount).toLocaleString('en-IN')} GST</p>
+          )}
         </div>
       </div>
 

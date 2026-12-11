@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { Document, Page, Text, View, StyleSheet, Font } from '@react-pdf/renderer'
+import { orderGstIncluded } from '@/lib/utils'
 
 const styles = StyleSheet.create({
   page:        { fontFamily: 'Helvetica', fontSize: 10, padding: 40, color: '#1A1A1A', backgroundColor: '#FFFFFF' },
@@ -45,6 +46,7 @@ const styles = StyleSheet.create({
 function fmt(n: number) { return `\u20B9${Number(n).toLocaleString('en-IN')}` }
 
 export default function InvoiceDocument({ order, items, brandName, brandSubtitle, brandEmail, storeGstin, storeAddress, logoUrl }: any) {
+  const gstInside = orderGstIncluded(order || {})
   const addr = order.address_snapshot || order.shipping_address || {}
   const orderDate = new Date(order.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'long', year: 'numeric' })
   const orderNum  = String(order.id).slice(0, 8).toUpperCase()
@@ -132,10 +134,12 @@ export default function InvoiceDocument({ order, items, brandName, brandSubtitle
                 <Text style={[styles.summaryVal, { color: '#15803D' }]}>FREE</Text>
               </View>
             )}
+            {!gstInside && (
             <View style={styles.summaryRow}>
               <Text style={styles.summaryLabel}>GST ({order.gst_rate || 5}%)</Text>
               <Text style={styles.summaryVal}>{fmt(order.total_gst || order.gst_amount || 0)}</Text>
             </View>
+            )}
             {Number(order.coupon_discount) > 0 && (
               <View style={styles.summaryRow}>
                 <Text style={[styles.summaryLabel, { color: '#15803D' }]}>Coupon ({order.coupon_code})</Text>
@@ -146,6 +150,12 @@ export default function InvoiceDocument({ order, items, brandName, brandSubtitle
               <Text style={styles.totalLabel}>Total</Text>
               <Text style={styles.totalVal}>{fmt(order.total_amount || 0)}</Text>
             </View>
+            {gstInside && Number(order.total_gst || order.gst_amount) > 0 && (
+              <View style={styles.summaryRow}>
+                <Text style={styles.summaryLabel}>Includes GST</Text>
+                <Text style={styles.summaryVal}>{fmt(order.total_gst || order.gst_amount)}</Text>
+              </View>
+            )}
           </View>
         </View>
 

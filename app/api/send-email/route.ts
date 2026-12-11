@@ -78,15 +78,12 @@ function orderConfirmationHtml(order: any, items: any[], brandName: string) {
           <span style="color:#5A4A3A;font-size:14px;">Shipping</span>
           <span style="color:${Number(order.shipping_charge)===0?'#16A34A':'#1A1A1A'};font-size:14px;">${Number(order.shipping_charge)===0?'FREE':'&#8377;'+Number(order.shipping_charge).toLocaleString('en-IN')}</span>
         </div>
-        <div style="display:flex;justify-content:space-between;margin-bottom:12px;">
-          <span style="color:#5A4A3A;font-size:14px;">GST</span>
-          <span style="font-size:14px;">&#8377;${Number(order.total_gst||order.gst_amount||0).toLocaleString('en-IN')}</span>
-        </div>
         ${order.coupon_code ? `<div style="display:flex;justify-content:space-between;margin-bottom:12px;"><span style="color:#16A34A;font-size:14px;">Coupon (${order.coupon_code})</span><span style="color:#16A34A;font-size:14px;">&#8722;&#8377;${Number(order.coupon_discount||0).toLocaleString('en-IN')}</span></div>` : ''}
         <div style="display:flex;justify-content:space-between;border-top:1px solid #C9A84C;padding-top:12px;">
           <span style="font-size:16px;font-weight:700;">Total Paid</span>
           <span style="color:#8B1A2B;font-size:16px;font-weight:700;">&#8377;${Number(order.total_amount||0).toLocaleString('en-IN')}</span>
         </div>
+        ${Number(order.total_gst||order.gst_amount||0) > 0 ? `<p style="margin:6px 0 0;text-align:right;color:#5A4A3A;font-size:12px;">Includes &#8377;${Number(order.total_gst||order.gst_amount).toLocaleString('en-IN')} GST</p>` : ''}
       </div>
       <h3 style="color:#1A1A1A;font-size:16px;margin:20px 0 12px;font-weight:600;">Delivery Address</h3>
       <div style="background:#F5EDE3;border-radius:8px;padding:16px;font-size:14px;color:#5A4A3A;line-height:1.8;">

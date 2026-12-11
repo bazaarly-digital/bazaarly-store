@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { getCfg, getCfgMap } from '@/lib/get-config'
 import { enquiryLimit } from '@/lib/shop-text'
+import { gstIncluded } from '@/lib/utils'
 
 // Single server-side route that handles the complete order flow:
 // 1. Validate auth
@@ -81,7 +82,8 @@ export async function POST(request: Request) {
         original_price: item.originalPrice,
         sale_price:     item.salePrice ?? item.originalPrice,
         gst_rate:       item.gstRate,
-        gst_amount:     Math.round((item.salePrice ?? item.originalPrice) * item.quantity * (item.gstRate / 100)),
+        // GST inside the price (prices include GST)
+        gst_amount:     gstIncluded((item.salePrice ?? item.originalPrice) * item.quantity, Number(item.gstRate) || 0),
         total:          (item.salePrice ?? item.originalPrice) * item.quantity,
       })),
     })
