@@ -486,6 +486,7 @@ Go to Vercel → skss-storefront → Settings → Environment Variables. Add:
 | `NEXT_PUBLIC_SITE_URL` | `https://yourshop.in` | The shop's domain (or its Vercel domain) |
 | `NEXT_PUBLIC_BRAND_NAME` | `Shop Name` | The shop's name |
 | `NEXT_PUBLIC_BRAND_SHORT_NAME` | `ABC` | Used as order number prefix |
+| `NEXT_PUBLIC_SHOP_TYPE` | `textile` or `jewellery` | **Business type — Bazaarly sets this.** Must match the admin project |
 
 > Everything else (Razorpay, Resend, Shiprocket) is stored in the Admin Config DB and does not need to be set in Vercel.
 
@@ -498,6 +499,7 @@ Go to Vercel → skss-storefront → Settings → Environment Variables. Add:
 | `SUPABASE_SERVICE_ROLE_KEY` | `eyJhbGci...` | Supabase → Settings → API |
 | `NEXT_PUBLIC_SITE_URL` | `https://yourshop.in` | The storefront's address (used in links sent to customers) |
 | `NEXT_PUBLIC_BRAND_NAME` | `Shop Name` | Shown on the admin login page before settings load |
+| `NEXT_PUBLIC_SHOP_TYPE` | `textile` or `jewellery` | **Business type — Bazaarly sets this.** Same value as the storefront |
 
 ### 6c — Redeploy both projects
 
@@ -564,10 +566,13 @@ Click **Save All Changes**.
 
 ## Step 8 — Brand & Store Settings
 
-In Admin Config → **Brand & Design** tab → **Shop Type & Wording** (do this first):
-- Pick the shop type: **Textile** or **Jewellery**. It fills in all the store's wording —
-  homepage text, search hints, FAQs, Google titles and keywords, and emails.
-- Any line can be changed in the same card; leave a field empty to keep the default
+**Business type** is set by Bazaarly in Vercel (`NEXT_PUBLIC_SHOP_TYPE`, step 6) and the
+shop owner cannot change it. It fills in all the store's wording — homepage text, search
+hints, FAQs, Google titles and keywords, and emails.
+
+In Admin Config → **Brand & Design** tab → **Shop Type & Wording**:
+- The card shows the business type (read-only).
+- Any line of wording can be changed there; leave a field empty to keep the default
   shown in grey.
 
 In Admin Config → **Brand & Design** tab:
@@ -599,6 +604,22 @@ leave empty to hide it (hidden pages return "not found" and drop out of the foot
 | `page_weavers_enabled` | Our Weavers | Saree / handloom shops |
 | `page_fabric_guide_enabled` | Fabric Guide (and the "full guide" link on product pages) | Saree / textile shops |
 | `page_lookbook_enabled` | Lookbook | Any shop with styled photos |
+
+---
+
+## Bazaarly-only switches (hosting settings)
+
+These live in Vercel → Settings → Environment Variables. The shop owner has no access.
+After changing one, click **Redeploy** (takes about a minute).
+
+| Project | Variable | Value | Effect |
+|---------|----------|-------|--------|
+| both | `NEXT_PUBLIC_SHOP_TYPE` | `textile` / `jewellery` | Business type |
+| admin | `BAZAARLY_BILLING_NOTICE` | `due` | Shop owner sees a "payment due" notice in admin (staff and customers never see it) |
+| admin | `BAZAARLY_BILLING_NOTICE` | `paused` | Shop owner sees "your store is paused" in admin |
+| storefront | `STORE_PAUSED` | `true` | Every store page shows "temporarily unavailable"; new orders are refused. Admin keeps working |
+
+To undo, delete the variable (or leave it empty) and redeploy.
 
 ---
 

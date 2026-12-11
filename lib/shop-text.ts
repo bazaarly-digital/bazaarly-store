@@ -1,9 +1,11 @@
 // Shop wording by shop type.
 //
-// Each shop picks its type in admin → Config → Shop Type & Wording
-// (site_config key "shop_type"). The type fills in all the wording below.
-// Any line can be changed per shop with a "text_..." setting; lists are
-// written one item per line or separated by commas.
+// The shop's business type is set by Bazaarly in the hosting settings
+// (environment variable NEXT_PUBLIC_SHOP_TYPE, in BOTH the storefront and
+// admin projects). The shop owner cannot change it. The type fills in all
+// the wording below. Any line can still be changed per shop in admin →
+// Config → Shop Type & Wording ("text_..." settings); lists are written
+// one item per line or separated by commas.
 //
 // This file has no server-only imports, so pages in the browser can use it too.
 // The admin panel keeps a copy of the presets in skss-admin/lib/shop-text.ts:
@@ -178,12 +180,15 @@ export const SHOP_TEXT_OVERRIDES: Record<string, keyof Preset> = {
 }
 
 /** All site_config keys that affect wording (to fetch them in one go). */
-export const SHOP_TEXT_KEYS = ['shop_type', 'faq_items', ...Object.keys(SHOP_TEXT_OVERRIDES)]
+export const SHOP_TEXT_KEYS = ['faq_items', ...Object.keys(SHOP_TEXT_OVERRIDES)]
 
 export function normaliseShopType(v: string | undefined | null): ShopType {
-  const t = String(v || process.env.NEXT_PUBLIC_SHOP_TYPE || '').trim().toLowerCase()
+  const t = String(v || '').trim().toLowerCase()
   return t === 'jewellery' || t === 'jewelry' ? 'jewellery' : 'textile'
 }
+
+/** This shop's business type, from the hosting settings (set by Bazaarly only) */
+export const SHOP_TYPE: ShopType = normaliseShopType(process.env.NEXT_PUBLIC_SHOP_TYPE)
 
 function toList(v: string): string[] {
   return v.split(/\n|,/).map(s => s.trim()).filter(Boolean)
@@ -194,7 +199,7 @@ export function capitalise(s: string): string {
 }
 
 export function getShopText(cfg?: Record<string, string | undefined> | null): ShopText {
-  const shopType = normaliseShopType(cfg?.shop_type)
+  const shopType = SHOP_TYPE
   const t: any = { ...SHOP_PRESETS[shopType] }
   for (const [key, field] of Object.entries(SHOP_TEXT_OVERRIDES)) {
     const v = cfg?.[key]

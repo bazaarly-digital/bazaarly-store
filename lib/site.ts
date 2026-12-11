@@ -22,3 +22,15 @@ export const OPTIONAL_PAGES = {
 export function isPageOn(cfg: Record<string, string | undefined> | null | undefined, key: string): boolean {
   return String(cfg?.[key] ?? '').trim().toLowerCase() === 'true'
 }
+
+// Pause switch — Bazaarly only (hosting setting STORE_PAUSED=true in Vercel).
+// Used when a shop's payment to Bazaarly is 15+ days overdue. Customers see a
+// "temporarily unavailable" page; the admin panel keeps working so existing
+// orders can still be completed.
+export function isStorePaused(): boolean {
+  return ['true', '1', 'yes'].includes(String(process.env.STORE_PAUSED || '').trim().toLowerCase())
+}
+
+// While paused, these API routes refuse to start NEW orders or reminder emails.
+// Everything else (payment checks, shipping, order emails) keeps running.
+export const PAUSE_BLOCKED_API = ['/api/razorpay', '/api/create-order', '/api/place-order', '/api/cron/']

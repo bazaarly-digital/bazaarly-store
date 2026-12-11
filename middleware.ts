@@ -1,9 +1,21 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { isStorePaused, PAUSE_BLOCKED_API } from '@/lib/site'
 
 const PROTECTED = ['/profile', '/checkout', '/orders', '/wishlist', '/cart']
 
 export async function middleware(request: NextRequest) {
+  // Store paused by Bazaarly: show "temporarily unavailable" (503 tells Google it is temporary)
+  if (isStorePaused()) {
+    const p = request.nextUrl.pathname
+    if (PAUSE_BLOCKED_API.some(r => p.startsWith(r))) {
+      return NextResponse.json({ error: 'This store is temporarily unavailable.' }, { status: 503 })
+    }
+    if (!p.startsWith('/api/') && p !== '/store-paused') {
+      return NextResponse.rewrite(new URL('/store-paused', request.url), { status: 503 })
+    }
+  }
+
   let response = NextResponse.next({ request })
 
   const supabase = createServerClient(
