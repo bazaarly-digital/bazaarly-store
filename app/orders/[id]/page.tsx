@@ -431,6 +431,12 @@ export default function OrderDetailPage() {
               {Number(order.shipping_charge) === 0 ? 'FREE' : `₹${Number(order.shipping_charge).toLocaleString('en-IN')}`}
             </span>
           </div>
+          {Number(addr.gift_wrap_fee) > 0 && (
+            <div className="flex justify-between">
+              <span style={{ color: 'var(--text-secondary)' }}>🎁 Gift Wrap</span>
+              <span>₹{Number(addr.gift_wrap_fee).toLocaleString('en-IN')}</span>
+            </div>
+          )}
           {/* FIX #11: dynamic GST label */}
           {!orderGstIncluded(order) && (
           <div className="flex justify-between"><span style={{ color: 'var(--text-secondary)' }}>{gstLabel}</span><span>₹{Number(order.total_gst || order.gst_amount || 0).toLocaleString('en-IN')}</span></div>

@@ -2,48 +2,12 @@ import { NextResponse } from 'next/server'
 import Razorpay from 'razorpay'
 import { createClient } from '@supabase/supabase-js'
 import { getCfg } from '@/lib/get-config'
-import { enquiryLimit } from '@/lib/shop-text'
+import { priceOrder, quoteBlocker } from '@/lib/pricing'
 
-/** Thrown when the cart is above the shop's online limit (orders taken on WhatsApp) */
-class AboveLimit extends Error {}
-
-async function getServerTotal(userId: string): Promise<number | null> {
-  try {
-    const supabase = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!
-    )
-    const { data: cartItems, error } = await supabase
-      .from('carts')
-      .select('quantity, colour, original_price, sale_price, gst_rate, product_id')
-      .eq('user_id', userId)
-
-    if (error || !cartItems || cartItems.length === 0) return null
-
-    const { data: configRows } = await supabase
-      .from('site_config').select('key, value')
-      .in('key', ['default_shipping_charge', 'free_shipping_above', 'enquiry_above_amount'])
-    const cfg: Record<string, number> = {}
-    configRows?.forEach((r: any) => { cfg[r.key] = Number(r.value) })
-    const limit = enquiryLimit({ enquiry_above_amount: String(cfg.enquiry_above_amount ?? '') })
-    const shippingCharge = cfg.default_shipping_charge ?? 99
-    const freeShippingAbove = cfg.free_shipping_above ?? 2500
-
-    // Prices include GST, so the amount to pay is the item prices plus delivery
-    let subtotal = 0
-    for (const item of cartItems as any[]) {
-      const price = item.sale_price ?? item.original_price ?? 0
-      subtotal += price * item.quantity
-    }
-    if (limit > 0 && subtotal > limit) throw new AboveLimit()
-    const shipping = subtotal >= freeShippingAbove ? 0 : shippingCharge
-    return Math.max(0, subtotal + shipping)
-  } catch (e) {
-    if (e instanceof AboveLimit) throw e
-    return null
-  }
-}
-
+/**
+ * Starts an online payment. The amount is worked out here from the database
+ * (prices, coupon, delivery, gift wrap) and never taken from the browser.
+ */
 export async function POST(request: Request) {
   try {
     const token = request.headers.get('authorization')?.replace('Bearer ', '')
@@ -56,45 +20,34 @@ export async function POST(request: Request) {
     const { data: { user }, error: authError } = await supabase.auth.getUser(token)
     if (authError || !user) return NextResponse.json({ error: 'Unauthorised' }, { status: 401 })
 
-    const { receipt, clientAmount } = await request.json()
+    const body = await request.json()
+    const input = { items: Array.isArray(body.items) ? body.items : [], couponCode: body.couponCode || null, giftWrap: !!body.giftWrap }
 
-    // Read keys from site_config first, fall back to process.env
     const keyId     = await getCfg('setup_razorpay_key_id',     process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID)
     const keySecret = await getCfg('setup_razorpay_key_secret', process.env.RAZORPAY_KEY_SECRET)
-
     if (!keyId || !keySecret) {
       return NextResponse.json({ error: 'Payment gateway not configured' }, { status: 500 })
     }
 
+    const quote = await priceOrder(supabase, user.id, input)
+    const blocker = quoteBlocker(quote, input)
+    if (blocker) return NextResponse.json({ error: blocker, quote }, { status: 400 })
+
+    // The browser sends the total it showed; if prices changed since, stop and show the new total
+    if (body.expectedTotal != null && Math.round(Number(body.expectedTotal)) !== Math.round(quote.total)) {
+      return NextResponse.json({ error: 'Prices have changed. Please check the new total and pay again.', quote, priceChanged: true }, { status: 409 })
+    }
+
     const razorpay = new Razorpay({ key_id: keyId, key_secret: keySecret })
-
-    let serverTotal: number | null
-    try { serverTotal = await getServerTotal(user.id) }
-    catch {
-      return NextResponse.json({ error: 'This order is above the online limit. Please order on WhatsApp from your cart.' }, { status: 400 })
-    }
-    let amountToCharge: number
-
-    if (serverTotal !== null) {
-      amountToCharge = serverTotal
-      if (clientAmount && Math.abs(clientAmount - serverTotal) > serverTotal * 0.05 + 1) {
-        return NextResponse.json({ error: 'Order total mismatch. Please refresh and try again.' }, { status: 400 })
-      }
-    } else {
-      amountToCharge = clientAmount
-    }
-
-    if (!amountToCharge || amountToCharge <= 0) {
-      return NextResponse.json({ error: 'Invalid order amount' }, { status: 400 })
-    }
-
     const order = await razorpay.orders.create({
-      amount: Math.round(amountToCharge * 100),
+      amount: Math.round(quote.total * 100),
       currency: 'INR',
-      receipt: receipt || `rcpt_${Date.now()}`,
+      receipt: `rcpt_${Date.now()}`,
+      // Kept on the Razorpay order so it can be matched to this customer when the order is placed
+      notes: { user_id: user.id, coupon: quote.couponCode || '', gift_wrap: quote.giftWrapFee ? 'yes' : 'no' },
     })
-    return NextResponse.json(order)
+    return NextResponse.json({ id: order.id, amount: order.amount, currency: order.currency, key: keyId, quote })
   } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 })
+    return NextResponse.json({ error: error?.error?.description || error.message || 'Could not start payment' }, { status: 500 })
   }
 }

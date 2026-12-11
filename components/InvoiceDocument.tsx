@@ -134,6 +134,12 @@ export default function InvoiceDocument({ order, items, brandName, brandSubtitle
                 <Text style={[styles.summaryVal, { color: '#15803D' }]}>FREE</Text>
               </View>
             )}
+            {Number(addr.gift_wrap_fee) > 0 && (
+              <View style={styles.summaryRow}>
+                <Text style={styles.summaryLabel}>Gift Wrap</Text>
+                <Text style={styles.summaryVal}>{fmt(addr.gift_wrap_fee)}</Text>
+              </View>
+            )}
             {!gstInside && (
             <View style={styles.summaryRow}>
               <Text style={styles.summaryLabel}>GST ({order.gst_rate || 5}%)</Text>

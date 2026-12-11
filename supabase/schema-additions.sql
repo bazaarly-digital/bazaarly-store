@@ -163,4 +163,14 @@ alter table public.flash_sales         enable row level security;
 alter table public.flash_sale_products enable row level security;
 alter table public.catalogue_sessions  enable row level security;
 
+-- One order per online payment: stops the same payment creating two orders
+-- (e.g. a double click). Skipped with a notice if old duplicates exist.
+do $$
+begin
+  create unique index if not exists orders_razorpay_payment_id_key
+    on public.orders(razorpay_payment_id) where razorpay_payment_id is not null;
+exception when others then
+  raise notice 'orders_razorpay_payment_id_key not created: %', sqlerrm;
+end $$;
+
 -- Done. Next: run supabase/security-fix.sql

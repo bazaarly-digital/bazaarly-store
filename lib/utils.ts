@@ -43,10 +43,11 @@ export function cartGst(items: { salePrice: number | null; originalPrice: number
  * Was this order's GST included in its prices (new orders), or added on top
  * (orders placed before prices included GST)?
  */
-export function orderGstIncluded(o: { subtotal?: any; coupon_discount?: any; shipping_charge?: any; total_gst?: any; gst_amount?: any; total_amount?: any }): boolean {
+export function orderGstIncluded(o: { subtotal?: any; coupon_discount?: any; shipping_charge?: any; total_gst?: any; gst_amount?: any; total_amount?: any; address_snapshot?: any }): boolean {
   const n = (v: any) => Number(v) || 0
   const addedOnTop = n(o.subtotal) - n(o.coupon_discount) + n(o.shipping_charge) + n(o.total_gst || o.gst_amount)
-  return !(n(o.total_gst || o.gst_amount) > 0 && Math.abs(addedOnTop - n(o.total_amount)) <= 2)
+  const goodsTotal = n(o.total_amount) - n(o.address_snapshot?.gift_wrap_fee)
+  return !(n(o.total_gst || o.gst_amount) > 0 && Math.abs(addedOnTop - goodsTotal) <= 2)
 }
 
 export function slugify(text: string): string {

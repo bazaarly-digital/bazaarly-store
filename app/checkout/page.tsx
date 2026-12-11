@@ -1,9 +1,10 @@
 'use client'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useCartStore } from '@/lib/store/cart'
-import { INDIAN_STATES, cartGst } from '@/lib/utils'  // FIX #10: import from shared utils (was re-declared locally with 4 missing states)
+import { INDIAN_STATES } from '@/lib/utils'
+import { GIFT_WRAP_FEE } from '@/lib/pricing'
 import toast from 'react-hot-toast'
 import Image from 'next/image'
 import { useShopText } from '@/components/ShopTextProvider'
@@ -22,7 +23,7 @@ const F = ({ label, required, children }: { label: string; required?: boolean; c
 export default function CheckoutPage() {
   const router = useRouter()
   const shopText = useShopText()
-  const { items, subtotal, clearCart, appliedCoupon, couponDiscount } = useCartStore()
+  const { items, subtotal, clearCart, appliedCoupon, couponDiscount, setCoupon } = useCartStore()
   const [userId, setUserId] = useState<string | null>(null)
   const [email, setEmail] = useState('')
   const [loading, setLoading] = useState(false)
@@ -30,7 +31,6 @@ export default function CheckoutPage() {
   const [isBusinessPurchase, setIsBusinessPurchase] = useState(false)
   const [giftWrap, setGiftWrap] = useState(false)
   const [giftNote, setGiftNote] = useState('')
-  const GIFT_WRAP_FEE = 99
   const [gstin, setGstin] = useState('')
   const [gstinError, setGstinError] = useState('')
   const [form, setForm] = useState({
@@ -42,9 +42,10 @@ export default function CheckoutPage() {
   const [savedAddresses, setSavedAddresses] = useState<any[]>([])
   const [showAddressPicker, setShowAddressPicker] = useState(false)
 
-  // FIX #3: read shipping threshold and GST rate from site_config instead of hardcoding
-  const [freeShippingThreshold, setFreeShippingThreshold] = useState(1999)
-  const [defaultShippingCharge, setDefaultShippingCharge] = useState(99)
+  // The money figures come from the server (api/quote): the same figures are charged and saved
+  const [quote, setQuote] = useState<any>(null)
+  const [blocker, setBlocker] = useState('')
+  const [quoting, setQuoting] = useState(true)
   // FIX: order number prefix from site_config — falls back to NEXT_PUBLIC_BRAND_SHORT_NAME then 'ORD'
   const [orderPrefix, setOrderPrefix] = useState(process.env.NEXT_PUBLIC_BRAND_SHORT_NAME || 'ORD')
 
@@ -68,11 +69,9 @@ export default function CheckoutPage() {
       const { data: cfg } = await supabase
         .from('site_config')
         .select('key, value')
-        .in('key', ['free_shipping_above', 'default_shipping_charge', 'default_gst_rate', 'brand_short_name'])
+        .in('key', ['brand_short_name'])
       if (cfg) {
         cfg.forEach((r: any) => {
-          if (r.key === 'free_shipping_above') setFreeShippingThreshold(Number(r.value) || 1999)
-          if (r.key === 'default_shipping_charge') setDefaultShippingCharge(Number(r.value) || 99)
           // FIX: read brand_short_name to use as order number prefix
           if (r.key === 'brand_short_name' && r.value?.trim()) setOrderPrefix(r.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))
         })
@@ -107,16 +106,71 @@ export default function CheckoutPage() {
     }
   }
 
-  const sub = subtotal()
-  const discount = couponDiscount()
-  const freeShipping = appliedCoupon?.type === 'free_shipping'
-  // FIX #3: use dynamic values from site_config instead of hardcoded 1999 / 99 / 0.05
-  const shipping = freeShipping || sub >= freeShippingThreshold ? 0 : defaultShippingCharge
-  // Prices include GST: GST is shown and recorded, not added
-  const { gst, rate: gstRate } = cartGst(items, Math.min(discount, sub))
-  // FIX #5: cap total at 0 — a large flat coupon could make total negative
-  const giftWrapFee = giftWrap ? GIFT_WRAP_FEE : 0
-  const total = Math.max(0, sub - discount + shipping + giftWrapFee)
+  const orderLines = items.map(i => ({ productId: i.productId, colour: i.colour, quantity: i.quantity }))
+  const linesKey = JSON.stringify(orderLines)
+  const couponCodeNow = appliedCoupon?.code || null
+
+  // Apply the server's figures; keep the cart's prices in step with the shop's current prices
+  const applyQuote = useCallback((q: any, why?: string) => {
+    if (!q) return
+    setQuote(q)
+    const changed = (q.lines || []).filter((l: any) => {
+      const it = items.find(i => i.productId === l.productId && i.colour === l.colour)
+      return it && (it.salePrice ?? it.originalPrice) !== l.unitPrice
+    })
+    if (changed.length) {
+      useCartStore.setState(st => ({
+        items: st.items.map(i => {
+          const l = (q.lines || []).find((x: any) => x.productId === i.productId && x.colour === i.colour)
+          return l ? { ...i, originalPrice: l.originalPrice, salePrice: l.unitPrice < l.originalPrice ? l.unitPrice : null, gstRate: l.gstRate } : i
+        }),
+      }))
+      toast(`Price updated for ${changed.map((l: any) => l.productName).join(', ')}`, { icon: 'ℹ️' })
+    }
+    if (q.couponError && couponCodeNow) {
+      toast.error(`Coupon ${couponCodeNow} removed: ${q.couponError}`)
+      setCoupon(null)
+    }
+    if (why) toast.error(why)
+  }, [items, couponCodeNow, setCoupon])
+
+  const quoteSeq = useRef(0)
+  const fetchQuote = useCallback(async () => {
+    if (!userId || orderLines.length === 0) return
+    const seq = ++quoteSeq.current
+    setQuoting(true)
+    try {
+      const supabase = createClient()
+      const { data: { session } } = await supabase.auth.getSession()
+      const res = await fetch('/api/quote', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${session?.access_token || ''}` },
+        body: JSON.stringify({ items: orderLines, couponCode: couponCodeNow, giftWrap }),
+      })
+      const data = await res.json()
+      if (seq !== quoteSeq.current) return
+      if (data.error) { setBlocker('Could not work out the total. Please refresh the page.'); return }
+      applyQuote(data.quote)
+      setBlocker(data.quote?.couponError && couponCodeNow ? '' : data.blocker || '')
+    } catch {
+      if (seq === quoteSeq.current) setBlocker('Could not work out the total. Please check your internet and refresh.')
+    } finally {
+      if (seq === quoteSeq.current) setQuoting(false)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId, linesKey, couponCodeNow, giftWrap])
+
+  useEffect(() => { fetchQuote() }, [fetchQuote])
+
+  // Before the server answers, the cart's own figures are shown (marked as being checked)
+  const sub = quote ? quote.subtotal : subtotal()
+  const discount = quote ? quote.couponDiscount : couponDiscount()
+  const shipping = quote ? quote.shipping : 0
+  const gst = quote ? quote.gst : 0
+  const gstRate = quote ? quote.gstRate : null
+  const giftWrapFee = quote ? quote.giftWrapFee : 0
+  const total = quote ? quote.total : Math.max(0, sub - discount)
+  const canPay = !!quote && !quoting && !blocker
 
   // FIX #4: stock check BEFORE opening Razorpay modal (quick pre-check only)
   // The actual atomic stock deduction happens server-side in /api/place-order
@@ -181,37 +235,29 @@ export default function CheckoutPage() {
         await placeOrder(null, null); return
       }
 
-      const receipt = `order_${Date.now()}`
       const { data: { session: currentSession } } = await supabase.auth.refreshSession()
       const res = await fetch('/api/create-order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${currentSession?.access_token || ''}` },
-        body: JSON.stringify({ clientAmount: total, receipt }),
+        body: JSON.stringify({ items: orderLines, couponCode: couponCodeNow, giftWrap, expectedTotal: total }),
       })
       const razorpayOrder = await res.json()
-      if (razorpayOrder.error) { toast.error(razorpayOrder.error); setLoading(false); return }
+      if (razorpayOrder.error) {
+        if (razorpayOrder.quote) applyQuote(razorpayOrder.quote)
+        toast.error(razorpayOrder.error); setLoading(false); return
+      }
 
       const options = {
-        key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
+        key: razorpayOrder.key || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
         amount: razorpayOrder.amount,
         currency: 'INR',
         name: document.title.split(' – ')[0] || 'Our Store',
         description: `Order for ${items.length} item(s)`,
         image: (document.querySelector('link[rel="icon"]') as HTMLLinkElement)?.href || '',
         order_id: razorpayOrder.id,
+        // The server checks the payment with Razorpay before saving the order
         handler: async (response: any) => {
-          const verify = await fetch('/api/verify-payment', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(response),
-          })
-          const { verified } = await verify.json()
-          if (verified) {
-            await placeOrder(razorpayOrder.id, response.razorpay_payment_id)
-          } else {
-            toast.error('Payment verification failed. Contact support.')
-            setLoading(false)
-          }
+          await placeOrder(response.razorpay_order_id || razorpayOrder.id, response.razorpay_payment_id, response.razorpay_signature)
         },
         prefill: { name: form.fullName, email, contact: form.phone },
         theme: { color: '#8B1A2B' },
@@ -229,14 +275,14 @@ export default function CheckoutPage() {
     }
   }
 
-  const placeOrder = async (razorpayOrderId: string | null, razorpayPaymentId: string | null) => {
+  const placeOrder = async (razorpayOrderId: string | null, razorpayPaymentId: string | null, razorpaySignature: string | null = null) => {
     try {
       const supabase = createClient()
       const { data: { session } } = await supabase.auth.refreshSession()
       // Use session email as the authoritative address — the email state variable
       // may still be '' if the getUser() useEffect hasn't resolved yet (race condition).
       const confirmedEmail = session?.user?.email || email
-      const addressData = { full_name: form.fullName, phone: form.phone, address_line1: form.addressLine1, address_line2: form.addressLine2, city: form.city, state: form.state, pincode: form.pincode, gstin: isBusinessPurchase && gstin ? gstin.trim().toUpperCase() : null, gift_wrap: giftWrap, gift_note: giftNote.trim() || null, gift_wrap_fee: giftWrapFee }
+      const addressData = { full_name: form.fullName, phone: form.phone, address_line1: form.addressLine1, address_line2: form.addressLine2, city: form.city, state: form.state, pincode: form.pincode, gstin: isBusinessPurchase && gstin ? gstin.trim().toUpperCase() : null }
 
       // Single atomic server call — handles stock lock, order creation, and stock deduction
       // in one Postgres transaction. Prevents overselling even with simultaneous orders.
@@ -244,23 +290,23 @@ export default function CheckoutPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${session?.access_token || ''}` },
         body: JSON.stringify({
-          items,
+          items: orderLines,
           addressData,
           paymentMethod,
           razorpayOrderId,
           razorpayPaymentId,
-          subtotal: sub,
-          shipping,
-          gst,
-          total,
-          couponCode: appliedCoupon?.code || null,
-          couponDiscount: discount || 0,
+          razorpaySignature,
+          couponCode: couponCodeNow,
+          giftWrap,
+          giftNote: giftNote.trim(),
+          expectedTotal: total,
           orderPrefix,
         }),
       })
       const result = await res.json()
       if (!result.success) {
-        toast.error(result.error || 'Order creation failed')
+        if (result.quote) applyQuote(result.quote)
+        toast.error(result.error || 'Order creation failed', { duration: 8000 })
         setLoading(false)
         return
       }
@@ -273,12 +319,14 @@ export default function CheckoutPage() {
           type: 'order_confirmation',
           order: {
             id: result.orderId,
-            total_amount: total,
-            subtotal: sub,
-            shipping_charge: shipping,
-            total_gst: gst,
-            coupon_code: appliedCoupon?.code || null,
-            coupon_discount: discount || 0,
+            order_number: result.orderNumber,
+            total_amount: result.total ?? total,
+            subtotal: result.quote?.subtotal ?? sub,
+            shipping_charge: result.quote?.shipping ?? shipping,
+            total_gst: result.quote?.gst ?? gst,
+            gift_wrap_fee: result.quote?.giftWrapFee ?? giftWrapFee,
+            coupon_code: result.quote?.couponCode ?? couponCodeNow,
+            coupon_discount: result.quote?.couponDiscount ?? discount ?? 0,
             payment_method: paymentMethod,
             payment_status: paymentMethod === 'cod' ? 'pending' : 'paid',
             razorpay_payment_id: razorpayPaymentId || null,
@@ -292,13 +340,13 @@ export default function CheckoutPage() {
               pincode: form.pincode,
             },
           },
-          items: items.map(item => ({
-            product_name: item.productName,
-            colour: item.colour,
-            quantity: item.quantity,
-            sale_price: item.salePrice ?? item.originalPrice,
-            original_price: item.originalPrice,
-            total: (item.salePrice ?? item.originalPrice) * item.quantity,
+          items: (result.quote?.lines || []).map((l: any) => ({
+            product_name: l.productName,
+            colour: l.colour,
+            quantity: l.quantity,
+            sale_price: l.unitPrice,
+            original_price: l.originalPrice,
+            total: l.total,
           })),
           customerEmail: confirmedEmail,
         }),
@@ -540,11 +588,11 @@ export default function CheckoutPage() {
               <div className="flex justify-between text-sm"><span style={{ color: 'var(--text-secondary)' }}>Subtotal</span><span>₹{sub.toLocaleString('en-IN')}</span></div>
               {discount > 0 && <div className="flex justify-between text-sm"><span style={{ color: '#16A34A' }}>Coupon ({appliedCoupon?.code})</span><span style={{ color: '#16A34A' }}>−₹{discount.toLocaleString('en-IN')}</span></div>}
               <div className="flex justify-between text-sm"><span style={{ color: 'var(--text-secondary)' }}>Shipping</span><span style={{ color: shipping === 0 ? '#16A34A' : 'inherit' }}>{shipping === 0 ? 'FREE' : `₹${shipping}`}</span></div>
-              {giftWrap && (
-                <div className="flex justify-between text-sm"><span style={{ color: 'var(--text-secondary)' }}>🎁 Gift Wrap</span><span>₹{GIFT_WRAP_FEE}</span></div>
+              {giftWrapFee > 0 && (
+                <div className="flex justify-between text-sm"><span style={{ color: 'var(--text-secondary)' }}>🎁 Gift Wrap</span><span>₹{giftWrapFee}</span></div>
               )}
               <div className="flex justify-between font-semibold text-base border-t pt-2" style={{ borderColor: 'var(--border)' }}>
-                <span>Total</span><span style={{ color: 'var(--crimson)', fontFamily: 'var(--font-body)' }}>₹{total.toLocaleString('en-IN')}</span>
+                <span>Total</span><span style={{ color: 'var(--crimson)', fontFamily: 'var(--font-body)' }}>{quote ? `₹${total.toLocaleString('en-IN')}` : 'Calculating…'}</span>
               </div>
               {gst > 0 && (
                 <p className="text-xs text-right" style={{ color: 'var(--text-secondary)' }}>
@@ -561,11 +609,17 @@ export default function CheckoutPage() {
               <span style={{ color: 'var(--border)' }}>·</span>
               <span className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>↩️ Easy Returns</span>
             </div>
-            <button type="button" onClick={createOrder} disabled={loading || !!phoneError}
+            {blocker && (
+              <p className="text-sm mb-3 p-3 rounded" style={{ color: 'var(--crimson)', background: 'var(--cream)', border: '1px solid var(--border)' }}>
+                {blocker} <a href="/cart" className="underline">Go to cart</a>
+              </p>
+            )}
+            <button type="button" onClick={createOrder} disabled={loading || !!phoneError || !canPay}
               className="btn-primary w-full justify-center"
-              style={{ opacity: loading || phoneError ? 0.7 : 1 }}>
+              style={{ opacity: loading || phoneError || !canPay ? 0.7 : 1 }}>
               {loading
                 ? <><span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />Processing...</>
+                : !quote ? 'Calculating total…'
                 : paymentMethod === 'cod' ? 'Place Order (COD)' : `Pay ₹${total.toLocaleString('en-IN')}`}
             </button>
             <p className="text-xs text-center mt-3" style={{ color: 'var(--text-secondary)' }}>🔒 Secured by Razorpay · 256-bit SSL</p>
