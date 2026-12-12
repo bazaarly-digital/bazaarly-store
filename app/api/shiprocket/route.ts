@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getCfg } from '@/lib/get-config'
+import { getCfg, getCfgMap } from '@/lib/get-config'
+import { pickupPincode } from '@/lib/pickup'
 
 // Module-level token cache — avoids re-authenticating on every pincode request
 let srToken = ''
@@ -19,12 +20,16 @@ async function getShiprocketToken(email: string, password: string): Promise<stri
   return data.token || ''
 }
 
+const PIN = /^[1-9]\d{5}$/
+
 export async function GET(req: NextRequest) {
-  const pincode = req.nextUrl.searchParams.get('pincode')
-  if (!pincode) return NextResponse.json({ available: false })
+  const pincode = (req.nextUrl.searchParams.get('pincode') || '').trim()
+  if (!PIN.test(pincode)) return NextResponse.json({ available: false, message: 'Please enter a valid 6-digit PIN code' })
   const email    = await getCfg('shiprocket_email',          process.env.SHIPROCKET_EMAIL)
   const password = await getCfg('setup_shiprocket_password', process.env.SHIPROCKET_PASSWORD)
-  if (!email || !password) {
+  const pickup   = pickupPincode(await getCfgMap(), process.env.SHIPROCKET_PICKUP_PINCODE)
+  // Without Shiprocket, or without a pickup PIN code, give the general estimate (never another shop's PIN code)
+  if (!email || !password || !pickup) {
     const eta = new Date(Date.now() + 7 * 86400000).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
     return NextResponse.json({ available: true, message: `Estimated delivery by ${eta}` })
   }
@@ -32,7 +37,7 @@ export async function GET(req: NextRequest) {
     const token = await getShiprocketToken(email, password)
     if (!token) throw new Error('Auth failed')
     const checkRes = await fetch(
-      `https://apiv2.shiprocket.in/v1/external/courier/serviceability/?pickup_postcode=560064&delivery_postcode=${pincode}&cod=1&weight=0.5`,
+      `https://apiv2.shiprocket.in/v1/external/courier/serviceability/?pickup_postcode=${pickup}&delivery_postcode=${pincode}&cod=1&weight=0.5`,
       { headers: { Authorization: `Bearer ${token}` } }
     )
     const data = await checkRes.json()
