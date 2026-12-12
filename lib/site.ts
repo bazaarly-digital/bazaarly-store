@@ -35,6 +35,15 @@ export function isStorePaused(): boolean {
 // Everything else (payment checks, shipping, order emails) keeps running.
 export const PAUSE_BLOCKED_API = ['/api/razorpay', '/api/create-order', '/api/place-order', '/api/cron/']
 
+// Coming soon (new shop, not opened yet): visitors see /coming-soon, except on
+// these pages, which the shop owner needs to log in and preview the store.
+// The same API routes as above refuse new orders from anyone but staff.
+export const COMING_SOON_OPEN_PATHS = [
+  '/coming-soon', '/login', '/forgot-password', '/reset-password', '/auth',
+  '/robots.txt', '/manifest.webmanifest',
+]
+export const PREVIEW_COOKIE = 'store_preview'
+
 /**
  * WhatsApp chat link with a message filled in. Empty when the shop has not
  * set its WhatsApp number (or still has the sample number).

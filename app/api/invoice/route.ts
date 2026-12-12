@@ -39,14 +39,18 @@ export async function GET(request: Request) {
       .eq('order_id', orderId)
 
     // Fetch brand config
-    const [brandName, brandSubtitle, brandEmail, storeGstin, storeAddress, logoUrl] = await Promise.all([
+    // GSTIN: admin → Config saves it as "gstin"; "store_gstin" is the old name
+    // the invoice used to read, kept so shops that set it that way still see it.
+    const [brandName, brandSubtitle, brandEmail, gstin, oldGstin, storeAddress, logoUrl] = await Promise.all([
       getCfg('brand_name',         process.env.NEXT_PUBLIC_BRAND_NAME || 'Our Store'),
       getCfg('brand_subtitle',     ''),
       getCfg('setup_admin_email',  process.env.ADMIN_EMAIL || ''),
+      getCfg('gstin',              ''),
       getCfg('store_gstin',        ''),
       getCfg('business_address',   ''),
       getCfg('logo_url',           ''),
     ])
+    const storeGstin = String(gstin || oldGstin || '').trim()
 
     const pdfBuffer = await renderToBuffer(
       createElement(InvoiceDocument, {

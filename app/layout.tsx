@@ -12,6 +12,7 @@ import { SHOP_PROFILE } from '@/lib/shop-text'
 import { ShopTextProvider } from '@/components/ShopTextProvider'
 
 import { SITE_URL } from '@/lib/site'
+import PreviewBar from '@/components/layout/PreviewBar'
 const BRAND_NAME = process.env.NEXT_PUBLIC_BRAND_NAME || 'Our Store'
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -246,6 +247,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               gtag('config', 'G-XXXXXXXXXX');
             `}</Script>
         */}
+        <PreviewBar />
         <ShopTextProvider value={shopText}>
           <div id="main-content">{children}</div>
         </ShopTextProvider>
