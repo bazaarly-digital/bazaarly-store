@@ -1,3 +1,6 @@
+-- ⚠️ OLD FILE — REPLACED by supabase/install.sql (December 2026).
+--    Everything below is already inside install.sql. Do not run this
+--    file on a new shop; it is kept only for reference.
 -- =====================================================================
 -- SKSS security fix: database access rules (row level security)
 -- Run once in Supabase -> SQL Editor, AFTER the tables in SETUP.md exist.

@@ -1,3 +1,6 @@
+-- ⚠️ OLD FILE — REPLACED by supabase/install.sql (December 2026).
+--    Everything below is already inside install.sql. Do not run this
+--    file on a new shop; it is kept only for reference.
 -- ════════════════════════════════════════════════════════════════════
 -- Schema additions — tables and columns the app uses that Step 1a of
 -- SETUP.md does not create.
